@@ -148,6 +148,22 @@ internal sealed class FakeLobbyApi : ILobbyApi
 
     public Task<LcuResult> StartCustomGameAsync(CancellationToken ct = default) => Task.FromResult(LcuResult.Success());
 
+    public List<long> Promoted { get; } = [];
+
+    public List<long> Kicked { get; } = [];
+
+    public Task<LcuResult> PromoteMemberAsync(long summonerId, CancellationToken ct = default)
+    {
+        Promoted.Add(summonerId);
+        return Task.FromResult(LcuResult.Success());
+    }
+
+    public Task<LcuResult> KickMemberAsync(long summonerId, CancellationToken ct = default)
+    {
+        Kicked.Add(summonerId);
+        return Task.FromResult(LcuResult.Success());
+    }
+
     public void PushLobby(Lobby? lobby) => LobbyChanged?.Invoke(lobby);
 }
 

@@ -64,6 +64,8 @@
         </Style>
     </UserControl.Styles>
 
+    <!-- Scrolls when the banner, honor vote and stats don't all fit a short window -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <DockPanel>
         <!-- Waiting for the end-of-game stats -->
         <StackPanel DockPanel.Dock="Top" Spacing="14" IsVisible="{Binding !HasSummary}" Margin="0,60,0,0"
@@ -187,7 +189,8 @@
         <TextBlock DockPanel.Dock="Top" Text="{Binding FullGameNote}" FontSize="12" Classes="faint"
                    IsVisible="{Binding FullGameNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <views:GameTabsView DataContext="{Binding Game}"
+        <views:GameTabsView DataContext="{Binding Game}" MinHeight="420"
                             IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </DockPanel>
+    </ScrollViewer>
 </UserControl>
