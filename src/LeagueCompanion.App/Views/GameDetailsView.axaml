@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             xmlns:views="using:LeagueCompanion.App.Views"
+             x:Class="LeagueCompanion.App.Views.GameDetailsView"
+             x:DataType="vm:ProfileViewModel">
+
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,0,12">
+            <Button Content="&#x2190; Back" Classes="ghost" Command="{Binding BackToProfileCommand}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Game.Title}" Classes="title" />
+                <TextBlock Text="{Binding Game.DateText}" FontSize="12" Classes="muted" />
+            </StackPanel>
+        </Grid>
+
+        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="3" MinHeight="3" IsVisible="{Binding IsGameLoading}" />
+        <TextBlock DockPanel.Dock="Top" Text="{Binding GameErrorMessage}" Classes="error"
+                   IsVisible="{Binding GameErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <views:GameTabsView DataContext="{Binding Game}"
+                            IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </DockPanel>
+</UserControl>

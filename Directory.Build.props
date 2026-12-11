@@ -1,0 +1,14 @@
+<Project>
+  <!-- Shared settings for every project in the solution. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!-- Let the test project reach internal types (e.g. lockfile parsing) without making them public. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'LeagueCompanion.Lcu' Or '$(MSBuildProjectName)' == 'LeagueCompanion.Core'">
+    <InternalsVisibleTo Include="LeagueCompanion.Tests" />
+  </ItemGroup>
+</Project>

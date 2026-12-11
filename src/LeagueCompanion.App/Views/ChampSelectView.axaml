@@ -1,0 +1,895 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.ChampSelectView"
+             xmlns:views="using:LeagueCompanion.App.Views"
+             xmlns:fx="using:LeagueCompanion.App.Effects"
+             x:DataType="vm:ChampSelectViewModel">
+
+    <UserControl.Styles>
+        <!-- The clock lights up in the accent when it's your turn -->
+        <Style Selector="TextBlock.timer.myTurn">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Summoner spell slots in the loadout bar -->
+        <Style Selector="Button.spellSlot">
+            <Setter Property="Width" Value="46" />
+            <Setter Property="Height" Value="46" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
+        </Style>
+        <Style Selector="Button.spellSlot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.spellSlot Border.key">
+            <Setter Property="Background" Value="#D0000000" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="2" />
+        </Style>
+        <Style Selector="Button.spellChoice">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="Button.spellChoice.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.spellChoice:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+
+        <!-- ===== Team slot banners ===== -->
+        <Style Selector="Border.slot">
+            <Setter Property="Height" Value="66" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource Surface70}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.slot.local">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent70}" />
+            <Setter Property="Background" Value="{DynamicResource Accent10}" />
+        </Style>
+        <Style Selector="Border.slot Image.slotArt">
+            <Setter Property="Width" Value="66" />
+            <Setter Property="Height" Value="66" />
+            <Setter Property="Stretch" Value="UniformToFill" />
+        </Style>
+        <!-- The portrait fades into the slot instead of sitting in a box -->
+        <Style Selector="Border.slotFadeLeft">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Margin" Value="30,0,0,0" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Surface0Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Surface70Color}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Border.slotFadeRight">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Margin" Value="0,0,30,0" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Surface70Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Surface0Color}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Border.slot Border.stripe">
+            <Setter Property="Width" Value="3" />
+        </Style>
+        <Style Selector="ItemsControl.ally Border.stripe">
+            <Setter Property="Background" Value="{DynamicResource AzureBrush}" />
+        </Style>
+        <Style Selector="ItemsControl.enemy Border.stripe">
+            <Setter Property="Background" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="Border.slot.local Border.stripe">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="TextBlock.slotChamp">
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource DisplayWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource TitleTracking}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <!-- Whoever is picking right now: a breathing outline in their side's colour -->
+        <Style Selector="Border.pickGlow">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_18_0_40}" />
+        </Style>
+        <Style Selector="Border.pickGlow.enemy">
+            <Setter Property="BorderBrush" Value="{DynamicResource CrimsonBrush}" />
+            <Setter Property="BoxShadow" Value="0 0 18 0 #66F85149" />
+        </Style>
+
+        <!-- Bans' team labels -->
+        <Style Selector="TextBlock.sideLabel">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource EyebrowWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource EyebrowTracking}" />
+        </Style>
+
+        <!-- ===== The clock ===== -->
+        <Style Selector="Ellipse.clockFace">
+            <Setter Property="Fill" Value="{DynamicResource Surface85}" />
+            <Setter Property="Stroke" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="StrokeThickness" Value="1" />
+        </Style>
+        <Style Selector="Arc.clockRing">
+            <Setter Property="Stroke" Value="{DynamicResource TextSoftBrush}" />
+        </Style>
+        <Style Selector="Arc.clockRing.myTurn">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Arc.clockRing.hurry">
+            <Setter Property="Stroke" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="TextBlock.timer">
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource DisplayWeight}" />
+        </Style>
+        <Style Selector="TextBlock.timer.hurry">
+            <Setter Property="Foreground" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="Border.turnPill">
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Padding" Value="14,4" />
+            <Setter Property="Background" Value="{DynamicResource Surface85}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.turnPill.myTurn">
+            <Setter Property="Background" Value="{DynamicResource Accent20}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Border.turnPill.myTurn TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- ===== Stage ===== -->
+        <!-- The splash drifts in very slowly, back and forth -->
+        <Style Selector="Image.kenburns">
+            <Style.Animations>
+                <Animation Duration="0:0:26" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.0" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.09" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.09" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="TextBlock.watermark">
+            <Setter Property="FontSize" Value="150" />
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource DisplayWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource DisplayTracking}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Opacity" Value="0.06" />
+            <Setter Property="TextWrapping" Value="NoWrap" />
+        </Style>
+
+        <!-- The champion grid on glass; it lights up on your turn -->
+        <Style Selector="Border.arena">
+            <Setter Property="Padding" Value="14" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource Surface70}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <BrushTransition Property="BorderBrush" Duration="0:0:0.4" />
+                    <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.5" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.arena.myTurn">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent60}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_10_34_0_23}" />
+        </Style>
+
+        <Style Selector="Border.swapToast">
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AzureBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AzureGlow_0_24_0_25}" />
+            <Setter Property="Background" Value="{DynamicResource Surface95}" />
+        </Style>
+
+        <!-- Team chat under your team -->
+        <Style Selector="Border.teamChat">
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource Surface80}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button.chatHeader">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <!-- Command bar along the bottom -->
+        <Style Selector="Border.commandBar">
+            <Setter Property="Padding" Value="18,10,10,10" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <!-- A glow that breathes behind Lock In while it can be pressed -->
+        <Style Selector="Border.lockHalo">
+            <Setter Property="Margin" Value="-4" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_10_34_0_23}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+
+        <!-- YOUR TURN banner: sweeps in, holds, sweeps out, once each time your turn starts -->
+        <Style Selector="Border.turnFlash">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Ink0Color}" />
+                    <GradientStop Offset="0.25" Color="{DynamicResource Ink85Color}" />
+                    <GradientStop Offset="0.75" Color="{DynamicResource Ink85Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Ink0Color}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Border.turnFlash.myTurn">
+            <Style.Animations>
+                <Animation Duration="0:0:1.6" FillMode="Forward" Easing="CubicEaseOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="TranslateTransform.X" Value="-140" />
+                    </KeyFrame>
+                    <KeyFrame Cue="18%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="72%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="TranslateTransform.X" Value="24" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="TranslateTransform.X" Value="180" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <!-- Champion grid -->
+        <Style Selector="Button.tile">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Width" Value="84" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+        </Style>
+        <Style Selector="Button.tile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#10FFFFFF" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.tile Border.portrait">
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+        </Style>
+        <Style Selector="Button.tile:pointerover Border.portrait">
+            <Setter Property="BorderBrush" Value="{DynamicResource DimBrush}" />
+        </Style>
+        <Style Selector="Button.tile.hovered Border.portrait">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_22_0_50}" />
+        </Style>
+        <Style Selector="Button.tile.hovered TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.tile.unavailable">
+            <Setter Property="Opacity" Value="0.3" />
+        </Style>
+        <!-- Banned: greyed, red edge, struck through -->
+        <Style Selector="Button.tile.banned">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Button.tile.banned Border.portrait">
+            <Setter Property="BorderBrush" Value="{DynamicResource Crimson60}" />
+            <Setter Property="BoxShadow" Value="none" />
+        </Style>
+        <Style Selector="Button.tile.banned TextBlock">
+            <Setter Property="Foreground" Value="#FF7B72" />
+        </Style>
+
+        <!-- Lane filter: a segmented row of lane icons over the champion grid -->
+        <Style Selector="ListBox.lanes">
+            <Setter Property="Background" Value="{DynamicResource SurfaceDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Padding" Value="3" />
+        </Style>
+        <Style Selector="ListBox.lanes ListBoxItem">
+            <Setter Property="Padding" Value="9,6" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="99" />
+        </Style>
+        <Style Selector="ListBox.lanes ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="99" />
+        </Style>
+        <Style Selector="ListBox.lanes ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#10FFFFFF" />
+        </Style>
+        <Style Selector="ListBox.lanes ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent18}" />
+        </Style>
+        <Style Selector="ListBox.lanes Path">
+            <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="StrokeThickness" Value="1.8" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Stretch" Value="Uniform" />
+        </Style>
+        <Style Selector="ListBox.lanes ListBoxItem:pointerover Path">
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector="ListBox.lanes ListBoxItem:selected Path">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="ListBox.lanes TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="ListBox.lanes ListBoxItem:selected TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Lane swap pills on teammates -->
+        <Style Selector="Button.swap">
+            <Setter Property="Padding" Value="9,2" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource Azure10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Azure40}" />
+            <Setter Property="Foreground" Value="{DynamicResource AzureBrush}" />
+        </Style>
+        <Style Selector="Button.swap:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Azure20}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AzureBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        </Style>
+
+        <!-- Skin picker: cards with a gold frame when worn -->
+        <Style Selector="ListBox.skinStrip">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,10,8" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem Border.skinFrame">
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem:pointerover Border.skinFrame">
+            <Setter Property="BorderBrush" Value="{DynamicResource DimBrush}" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem:selected Border.skinFrame">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_20_0_40}" />
+        </Style>
+        <Style Selector="ListBox.skinStrip ListBoxItem:selected TextBlock.skinName">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Chroma swatches: round, ringed in gold when worn -->
+        <Style Selector="ListBox.chromas">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.chromas ListBoxItem">
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="99" />
+        </Style>
+        <Style Selector="ListBox.chromas ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.chromas ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DimBrush}" />
+        </Style>
+        <Style Selector="ListBox.chromas ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- Spell picker: a grid of icons; the current one outlined, the other slot's marked "swap" -->
+        <ItemsPanelTemplate x:Key="SpellGridPanel">
+            <WrapPanel MaxWidth="340" />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="SpellChoiceTemplate" x:DataType="vm:SpellChoice">
+            <Button Classes="spellChoice" Classes.current="{Binding IsCurrent}" Command="{Binding Pick}"
+                    CommandParameter="{Binding}" IsEnabled="{Binding IsAvailable}" ToolTip.Tip="{Binding Tip}"
+                    Click="OnSpellPicked">
+                <StackPanel Spacing="4" Width="58">
+                    <Border Width="44" Height="44" CornerRadius="8" ClipToBounds="True" HorizontalAlignment="Center">
+                        <Panel>
+                            <Image Source="{Binding Spell.Icon.Image}" />
+                            <Border Background="#D0000000" CornerRadius="4" Padding="4,0" HorizontalAlignment="Center"
+                                    VerticalAlignment="Bottom" Margin="0,0,0,2" IsVisible="{Binding IsInOtherSlot}">
+                                <TextBlock Text="swap" FontSize="9" Foreground="White" />
+                            </Border>
+                        </Panel>
+                    </Border>
+                    <TextBlock Text="{Binding Spell.Name}" FontSize="11" HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <!-- Team slots: a banner per player. The champion's art bleeds in from the outer edge; whoever is picking glows -->
+        <DataTemplate x:Key="AllySlotTemplate" x:DataType="vm:TeamSlotRow">
+            <Panel Margin="0,0,0,8">
+                <Border Classes="slot" Classes.local="{Binding IsLocal}" Classes.picking="{Binding IsPicking}">
+                    <Panel>
+                        <Image Classes="slotArt" Source="{Binding Champion.Icon, FallbackValue={x:Null}}"
+                               Opacity="{Binding ChampionOpacity}" HorizontalAlignment="Left" />
+                        <Border Classes="slotFadeLeft" />
+                        <Border Classes="stripe" HorizontalAlignment="Left" />
+                        <StackPanel VerticalAlignment="Center" Margin="74,0,10,0" Spacing="1">
+                            <TextBlock Text="{Binding PositionText}" Classes="label" FontSize="10" />
+                            <TextBlock Classes="slotChamp" Text="{Binding ChampionName}" />
+                            <TextBlock Text="{Binding Name}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" />
+                            <Button Classes="swap" Content="&#x21C4; Swap lanes" Margin="0,4,0,0" HorizontalAlignment="Left"
+                                    IsVisible="{Binding CanRequestSwap}" ToolTip.Tip="Ask to swap assigned lanes"
+                                    Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).RequestSwapCommand}"
+                                    CommandParameter="{Binding}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0" IsVisible="{Binding IsSwapSent}">
+                                <TextBlock Text="Swap asked…" FontSize="11" Foreground="{DynamicResource AzureBrush}"
+                                           VerticalAlignment="Center" Classes="pulse" />
+                                <Button Classes="swap" Content="Cancel"
+                                        Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).CancelSwapCommand}"
+                                        CommandParameter="{Binding}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Panel>
+                </Border>
+                <Border Classes="pickGlow pulse" IsVisible="{Binding IsPicking}" />
+            </Panel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="EnemySlotTemplate" x:DataType="vm:TeamSlotRow">
+            <Panel Margin="0,0,0,8">
+                <Border Classes="slot" Classes.picking="{Binding IsPicking}">
+                    <Panel>
+                        <Image Classes="slotArt" Source="{Binding Champion.Icon, FallbackValue={x:Null}}"
+                               Opacity="{Binding ChampionOpacity}" HorizontalAlignment="Right" />
+                        <Border Classes="slotFadeRight" />
+                        <Border Classes="stripe" HorizontalAlignment="Right" />
+                        <StackPanel VerticalAlignment="Center" Margin="10,0,74,0" Spacing="1">
+                            <TextBlock Text="{Binding PositionText}" Classes="label" FontSize="10" HorizontalAlignment="Right" />
+                            <TextBlock Classes="slotChamp" Text="{Binding ChampionName}" HorizontalAlignment="Right" />
+                            <TextBlock Text="{Binding Name}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis"
+                                       HorizontalAlignment="Right" />
+                        </StackPanel>
+                    </Panel>
+                </Border>
+                <Border Classes="pickGlow enemy pulse" IsVisible="{Binding IsPicking}" />
+            </Panel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="BanTemplate" x:DataType="vm:ChampionTile">
+            <Border Width="30" Height="30" Margin="2" CornerRadius="6" ClipToBounds="True" ToolTip.Tip="{Binding Name}"
+                    BorderBrush="{DynamicResource Crimson35}" BorderThickness="1">
+                <Panel>
+                    <Image Source="{Binding Icon}" Opacity="0.45" />
+                    <Line StartPoint="0,30" EndPoint="30,0" Stroke="{DynamicResource Crimson80}" StrokeThickness="2" />
+                </Panel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Panel>
+        <!-- ============ Stage: the champion you're showing fills the screen, drifting slowly ============ -->
+        <Border Margin="-32,-26,-32,-24" ClipToBounds="True" IsHitTestVisible="False">
+            <Panel>
+                <Image Classes="kenburns" Source="{Binding Splash.Image, FallbackValue={x:Null}}" Stretch="UniformToFill"
+                       Opacity="0.55">
+                    <Image.RenderTransform>
+                        <ScaleTransform />
+                    </Image.RenderTransform>
+                </Image>
+                <!-- Darken the edges where the teams sit, and the floor where the command bar sits -->
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                            <GradientStop Offset="0" Color="{DynamicResource Ink95Color}" />
+                            <GradientStop Offset="0.28" Color="{DynamicResource Ink50Color}" />
+                            <GradientStop Offset="0.72" Color="{DynamicResource Ink50Color}" />
+                            <GradientStop Offset="1" Color="{DynamicResource Ink95Color}" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Offset="0" Color="{DynamicResource Ink70Color}" />
+                            <GradientStop Offset="0.3" Color="{DynamicResource Ink0Color}" />
+                            <GradientStop Offset="0.75" Color="{DynamicResource Ink30Color}" />
+                            <GradientStop Offset="1" Color="{DynamicResource Ink95Color}" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <!-- The champion's name, huge, like a poster -->
+                <TextBlock Classes="watermark" Text="{Binding FeaturedName}" HorizontalAlignment="Center"
+                           VerticalAlignment="Bottom" Margin="0,0,0,70" />
+            </Panel>
+        </Border>
+
+        <Grid ColumnDefinitions="260,*,260" RowDefinitions="Auto,*,Auto" ColumnSpacing="22" RowSpacing="14">
+
+            <!-- ============ Top: bans either side of the clock ============ -->
+            <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="YOUR TEAM" Classes="sideLabel" Foreground="{DynamicResource AzureBrush}" />
+                <ItemsControl ItemsSource="{Binding MyBans}" ItemTemplate="{StaticResource BanTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="6">
+                <TextBlock Text="{Binding PhaseText}" Classes="eyebrow" HorizontalAlignment="Center" />
+                <!-- The clock: a ring that drains as the phase runs out -->
+                <Panel Width="96" Height="96" HorizontalAlignment="Center">
+                    <Ellipse Classes="clockFace" />
+                    <Ellipse Margin="4" Stroke="{DynamicResource HairlineBrush}" StrokeThickness="3" />
+                    <Arc Classes="clockRing" Classes.myTurn="{Binding IsMyTurn}" Classes.hurry="{Binding IsHurry}"
+                         Margin="4" StartAngle="-90" SweepAngle="{Binding TimeSweep}" StrokeThickness="3"
+                         StrokeLineCap="Round" />
+                    <TextBlock Classes="timer" Classes.myTurn="{Binding IsMyTurn}" Classes.hurry="{Binding IsHurry}"
+                               Text="{Binding TimeLeftText}" FontSize="36" FontFeatures="tnum"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Panel>
+                <Border Classes="turnPill" Classes.myTurn="{Binding IsMyTurn}" HorizontalAlignment="Center"
+                        IsVisible="{Binding TurnText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding TurnText}" FontSize="12" FontWeight="SemiBold" LetterSpacing="0.4" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel Grid.Column="2" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="ENEMY TEAM" Classes="sideLabel" Foreground="{DynamicResource CrimsonBrush}"
+                           HorizontalAlignment="Right" />
+                <ItemsControl ItemsSource="{Binding TheirBans}" ItemTemplate="{StaticResource BanTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel HorizontalAlignment="Right" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- ============ Your team, with the team chat underneath ============ -->
+            <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="Auto,*" RowSpacing="12">
+                <ItemsControl Classes="ally" ItemsSource="{Binding MyTeam}" ItemTemplate="{StaticResource AllySlotTemplate}" />
+
+                <Border Grid.Row="1" Classes="teamChat" IsVisible="{Binding Chat.Room, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        VerticalAlignment="{Binding IsChatOpen, Converter={x:Static views:ChampSelectView.ChatAlignment}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Top" Classes="chatHeader" Command="{Binding ToggleChatCommand}"
+                                ToolTip.Tip="Show or hide the team chat">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="TEAM CHAT" Classes="eyebrow" />
+                                <TextBlock Grid.Column="1" Text="&#x25BE;" Classes="muted" IsVisible="{Binding IsChatOpen}" />
+                                <TextBlock Grid.Column="1" Text="&#x25B4;" Classes="muted" IsVisible="{Binding !IsChatOpen}" />
+                            </Grid>
+                        </Button>
+                        <views:ConversationView DataContext="{Binding Chat.Room}" IsVisible="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).IsChatOpen}"
+                                                Margin="12,0,12,12" />
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- ============ Enemy team ============ -->
+            <ItemsControl Grid.Row="1" Grid.Column="2" Classes="enemy" ItemsSource="{Binding TheirTeam}"
+                          ItemTemplate="{StaticResource EnemySlotTemplate}" />
+
+            <!-- ============ Centre: the champion grid, or once locked, your skins over the splash ============ -->
+            <Panel Grid.Row="1" Grid.Column="1">
+                <Border Classes="arena" Classes.myTurn="{Binding IsMyTurn}" IsVisible="{Binding !ShowSkins}">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,12">
+                            <TextBox Text="{Binding SearchText}" Watermark="Search champions" CornerRadius="99" Padding="16,9" />
+                            <ListBox Grid.Column="1" Classes="lanes" ItemsSource="{Binding PositionFilters}"
+                                     SelectedItem="{Binding SelectedPositionFilter}" VerticalAlignment="Center"
+                                     IsVisible="{Binding HasPositionData}">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:PositionFilterOption">
+                                        <Panel Height="18" MinWidth="18" ToolTip.Tip="{Binding Name}">
+                                            <TextBlock Text="All" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       HorizontalAlignment="Center" IsVisible="{Binding IsAll}" />
+                                            <Path Data="{Binding Icon}" Width="18" Height="18" IsVisible="{Binding !IsAll}" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <ComboBox Grid.Column="2" Width="140" ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole}"
+                                      PlaceholderText="All roles" CornerRadius="99">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RoleOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding FilteredChampions}" HorizontalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ChampionTile">
+                                        <Button Classes="tile" Classes.hovered="{Binding IsHovered}"
+                                                Classes.unavailable="{Binding !IsSelectable}" Classes.banned="{Binding IsBanned}"
+                                                Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).HoverCommand}"
+                                                CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                                            <StackPanel Spacing="5">
+                                                <Border Classes="portrait" Width="64" Height="64" CornerRadius="{DynamicResource CardCornerRadius}"
+                                                        HorizontalAlignment="Center">
+                                                    <Border CornerRadius="{DynamicResource CardCornerRadius}" ClipToBounds="True" Background="#0AFFFFFF">
+                                                        <Panel>
+                                                            <Image Source="{Binding Icon}" />
+                                                            <!-- Banned: a dark wash and a red strike -->
+                                                            <Border Background="{DynamicResource Ink60}" IsVisible="{Binding IsBanned}" />
+                                                            <Line StartPoint="6,54" EndPoint="54,6" Stroke="{DynamicResource CrimsonBrush}"
+                                                                  StrokeThickness="3" StrokeLineCap="Round"
+                                                                  IsVisible="{Binding IsBanned}" />
+                                                        </Panel>
+                                                    </Border>
+                                                </Border>
+                                                <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="Medium"
+                                                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <!-- Locked in: the splash takes the stage; pick a skin along the bottom -->
+                <DockPanel IsVisible="{Binding ShowSkins}" fx:Reveal.OnShow="True" fx:Reveal.Sound="False">
+                    <StackPanel DockPanel.Dock="Bottom" Spacing="10">
+                        <ListBox Classes="chromas" ItemsSource="{Binding Chromas}" SelectedItem="{Binding SelectedChroma}"
+                                 HorizontalAlignment="Center"
+                                 IsVisible="{Binding SelectedSkin.HasChromas, FallbackValue=False}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ChromaOption">
+                                    <Ellipse Width="24" Height="24" Fill="{Binding Swatch}"
+                                             Stroke="#40FFFFFF" StrokeThickness="1" ToolTip.Tip="{Binding Name}" />
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <ListBox Classes="skinStrip" ItemsSource="{Binding Skins}" SelectedItem="{Binding SelectedSkin}"
+                                 HorizontalAlignment="Center"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SkinOption">
+                                    <StackPanel Width="92" Spacing="5" ToolTip.Tip="{Binding Name}">
+                                        <Border Classes="skinFrame" Width="92" Height="92" CornerRadius="{DynamicResource CardCornerRadius}" BorderThickness="2">
+                                            <Border CornerRadius="{DynamicResource CardCornerRadius}" ClipToBounds="True" Background="#0AFFFFFF">
+                                                <Panel>
+                                                    <Image Source="{Binding Tile.Image, FallbackValue={x:Null}}"
+                                                           Stretch="UniformToFill" />
+                                                    <Border Classes="badge" Background="{DynamicResource Ink80}" Margin="0,0,0,5" Padding="6,1"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                                            IsVisible="{Binding HasChromas}">
+                                                        <TextBlock Text="{Binding ChromaText}" Foreground="{DynamicResource TextSoftBrush}" FontSize="9" />
+                                                    </Border>
+                                                </Panel>
+                                            </Border>
+                                        </Border>
+                                        <TextBlock Classes="skinName" Text="{Binding Name}" FontSize="11" FontWeight="SemiBold"
+                                                   TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18" Spacing="2">
+                        <TextBlock Text="LOCKED IN" Classes="eyebrow" HorizontalAlignment="Center" />
+                        <TextBlock Text="{Binding SelectedSkin.Name, FallbackValue=''}" FontSize="40" HorizontalAlignment="Center"
+                                   FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource DisplayWeight}"
+                                   LetterSpacing="{DynamicResource TitleTracking}" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Effect>
+                                <DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="18" Color="#C0000000" />
+                            </TextBlock.Effect>
+                        </TextBlock>
+                        <TextBlock Text="{Binding SelectedChroma.Name, FallbackValue=''}" Classes="muted" HorizontalAlignment="Center"
+                                   IsVisible="{Binding SelectedSkin.HasChromas, FallbackValue=False}" />
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- A teammate asks to swap lanes: a card that drops in over the top of the stage -->
+                <Border Classes="card swapToast" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,8,0,0"
+                        IsVisible="{Binding IncomingSwapText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        fx:Reveal.OnShow="True">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Classes="badge azure" VerticalAlignment="Center">
+                            <TextBlock Text="LANE SWAP" />
+                        </Border>
+                        <TextBlock Text="{Binding IncomingSwapText}" VerticalAlignment="Center" MaxWidth="300"
+                                   TextWrapping="Wrap" FontWeight="SemiBold" />
+                        <Button Classes="accent" Content="Accept" Command="{Binding AcceptSwapCommand}" VerticalAlignment="Center" />
+                        <Button Classes="ghost" Content="Decline" Command="{Binding DeclineSwapCommand}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </Panel>
+
+            <!-- ============ Command bar: runes, spells, the plan, and the big button ============ -->
+            <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="commandBar">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock Text="RUNES" Classes="label" VerticalAlignment="Center" />
+                        <ComboBox Width="220" ItemsSource="{Binding RunePages}" SelectedItem="{Binding SelectedRunePage}"
+                                  VerticalAlignment="Center">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RunePageOption">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Image Source="{Binding Keystone.Image}" Width="22" Height="22" />
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Content="Edit" Classes="ghost" Command="{Binding EditRunesCommand}"
+                                ToolTip.Tip="Edit, create or delete rune pages" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- Summoner spells: two icons (D and F); click one for a picker, or swap them -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="24,0,0,0" VerticalAlignment="Center">
+                        <Border Width="1" Height="30" Background="{DynamicResource HairlineBrush}" Margin="0,0,14,0" />
+                        <TextBlock Text="SPELLS" Classes="label" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <Button x:Name="Spell1Button" Classes="spellSlot" ToolTip.Tip="{Binding Spell1.Tip}">
+                                <Button.Flyout>
+                                    <Flyout Placement="Top">
+                                        <ItemsControl ItemsSource="{Binding Slot1Choices}" ItemTemplate="{StaticResource SpellChoiceTemplate}"
+                                                      ItemsPanel="{StaticResource SpellGridPanel}" />
+                                    </Flyout>
+                                </Button.Flyout>
+                                <Panel>
+                                    <Image Source="{Binding Spell1.Icon.Image}" />
+                                    <Border Classes="key"><TextBlock Text="D" FontSize="10" FontWeight="Bold" /></Border>
+                                </Panel>
+                            </Button>
+                            <Button Content="&#x21C4;" Classes="ghost" Command="{Binding SwapSpellsCommand}" ToolTip.Tip="Swap D and F"
+                                    Padding="8,2" VerticalAlignment="Center" />
+                            <Button x:Name="Spell2Button" Classes="spellSlot" ToolTip.Tip="{Binding Spell2.Tip}">
+                                <Button.Flyout>
+                                    <Flyout Placement="Top">
+                                        <ItemsControl ItemsSource="{Binding Slot2Choices}" ItemTemplate="{StaticResource SpellChoiceTemplate}"
+                                                      ItemsPanel="{StaticResource SpellGridPanel}" />
+                                    </Flyout>
+                                </Button.Flyout>
+                                <Panel>
+                                    <Image Source="{Binding Spell2.Icon.Image}" />
+                                    <Border Classes="key"><TextBlock Text="F" FontSize="10" FontWeight="Bold" /></Border>
+                                </Panel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Middle: the autopilot plan, or an error -->
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" Margin="16,0">
+                        <Panel IsVisible="{Binding IsAutopilotGame}" HorizontalAlignment="Center">
+                            <views:DraftPlanStrip DataContext="{Binding Plan}" />
+                        </Panel>
+                        <TextBlock Text="{Binding ErrorMessage}" Classes="error" HorizontalAlignment="Center" TextWrapping="Wrap"
+                                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <!-- Custom games only: no dodge penalty there, so leaving is just a button -->
+                        <Button Content="Quit" Command="{Binding QuitCustomCommand}" IsVisible="{Binding IsCustomGame}"
+                                Classes="danger" Height="52" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="22,0"
+                                VerticalContentAlignment="Center"
+                                ToolTip.Tip="Leave champ select (custom games have no dodge penalty)." />
+                        <Panel IsVisible="{Binding !ShowSkins}">
+                            <Border Classes="lockHalo" IsVisible="{Binding #LockButton.IsEffectivelyEnabled}" />
+                            <Button x:Name="LockButton" Content="{Binding LockButtonText}" Command="{Binding LockInCommand}"
+                                    Classes="accent hero" MinWidth="230" />
+                            <Border Classes="sheenClip" IsVisible="{Binding #LockButton.IsEffectivelyEnabled}">
+                                <Border Classes="sheen">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Border>
+                        </Panel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============ YOUR TURN: a banner that sweeps across the stage when your pick or ban starts ============ -->
+        <Border Classes="turnFlash" Classes.myTurn="{Binding IsMyTurn}" IsHitTestVisible="False"
+                VerticalAlignment="Center" Height="150">
+            <Border.RenderTransform>
+                <TranslateTransform />
+            </Border.RenderTransform>
+            <Panel>
+                <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource AccentRuleBrush}" />
+                <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource AccentRuleBrush}" />
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+                    <TextBlock Text="YOUR TURN" FontSize="76" HorizontalAlignment="Center"
+                               FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource DisplayWeight}"
+                               LetterSpacing="{DynamicResource DisplayTracking}" Foreground="{DynamicResource AccentBrush}">
+                        <TextBlock.Effect>
+                            <DropShadowEffect OffsetX="0" OffsetY="0" BlurRadius="30" Color="{DynamicResource Accent60Color}" />
+                        </TextBlock.Effect>
+                    </TextBlock>
+                    <TextBlock Text="{Binding TurnCallout}" Classes="eyebrow" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Panel>
+        </Border>
+    </Panel>
+</UserControl>

@@ -1,0 +1,699 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LeagueCompanion.App.ViewModels"
+        xmlns:views="using:LeagueCompanion.App.Views"
+        xmlns:controls="using:LeagueCompanion.App.Controls"
+        xmlns:fx="using:LeagueCompanion.App.Effects"
+        x:Class="LeagueCompanion.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="League Companion"
+        Width="1280" Height="780" MinWidth="900" MinHeight="560"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="0">
+
+    <Window.Styles>
+        <!-- Our own minimize / maximize / close, since the window draws its own frame -->
+        <Style Selector="Button.winBtn">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.winBtn Path">
+            <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="StrokeThickness" Value="1.2" />
+        </Style>
+        <Style Selector="Button.winBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#14FFFFFF" />
+        </Style>
+        <Style Selector="Button.winBtn:pointerover Path">
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector="Button.winBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0AFFFFFF" />
+        </Style>
+        <Style Selector="Button.winBtn.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="Button.winBtn.close:pointerover Path">
+            <Setter Property="Stroke" Value="#FFFFFF" />
+        </Style>
+
+        <Style Selector="Ellipse.status">
+            <Setter Property="Fill" Value="{DynamicResource FaintBrush}" />
+        </Style>
+        <Style Selector="Ellipse.status.connected">
+            <Setter Property="Fill" Value="{DynamicResource JadeBrush}" />
+        </Style>
+        <Style Selector="Ellipse.status.reconnecting">
+            <Setter Property="Fill" Value="#D29922" />
+        </Style>
+        <Style Selector="Ellipse.halo">
+            <Setter Property="Fill" Value="#405F6B80" />
+        </Style>
+        <Style Selector="Ellipse.halo.connected">
+            <Setter Property="Fill" Value="{DynamicResource Jade35}" />
+        </Style>
+        <Style Selector="Ellipse.halo.reconnecting">
+            <Setter Property="Fill" Value="#55D29922" />
+        </Style>
+
+        <Style Selector="Border.statusPill">
+            <Setter Property="Background" Value="{DynamicResource SurfaceDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Padding" Value="10,5,12,5" />
+        </Style>
+
+        <Style Selector="Button.summoner">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="10,4,16,4" />
+            <Setter Property="CornerRadius" Value="99" />
+        </Style>
+        <Style Selector="Button.summoner:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#12FFFFFF" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent15}" />
+        </Style>
+
+        <!-- Nav rail: icon over a tiny label; the current place gets an accent edge and wash -->
+        <Style Selector=":is(Button).rail">
+            <Setter Property="Width" Value="78" />
+            <Setter Property="Height" Value="62" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector=":is(Button).rail /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector=":is(Button).rail:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0CFFFFFF" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector=":is(Button).rail.active /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.rail:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Accent18Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Accent0Color}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector=":is(Button).rail Path">
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="StrokeThickness" Value="1.6" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+        <Style Selector=":is(Button).rail TextBlock">
+            <Setter Property="FontSize" Value="9" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.8" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource FaintBrush}" />
+        </Style>
+        <Style Selector=":is(Button).rail:pointerover Path">
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector=":is(Button).rail:pointerover TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextSoftBrush}" />
+        </Style>
+        <Style Selector=":is(Button).rail.active Path, ToggleButton.rail:checked Path">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector=":is(Button).rail.active TextBlock, ToggleButton.rail:checked TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector=":is(Button).rail:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+
+        <!-- Friends button in the top bar -->
+        <Style Selector="Button.friendsBtn">
+            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+        </Style>
+        <Style Selector="Button.friendsBtn Path">
+            <Setter Property="Width" Value="17" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Stroke" Value="{DynamicResource JadeBrush}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+        </Style>
+        <Style Selector="Button.friendsBtn.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Accent13}" />
+        </Style>
+
+        <!-- The drawer: slides in from the right; a light scrim behind it closes it when clicked -->
+        <Style Selector="Panel.drawerHost">
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="Panel.drawerHost.open">
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+        <Style Selector="Border.drawerScrim">
+            <Setter Property="Background" Value="{DynamicResource Ink40}" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Panel.drawerHost.open Border.drawerScrim">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Border.drawer">
+            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+            <Setter Property="BoxShadow" Value="-24 0 60 0 #80000000" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="RenderTransform" Value="translateX(380px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.32" Easing="QuinticEaseOut" />
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Panel.drawerHost.open Border.drawer">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="RenderTransform" Value="translateX(0px)" />
+        </Style>
+
+        <!-- Party chat dock -->
+        <Style Selector="Border.roomDock">
+            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1,0,0,0" />
+        </Style>
+        <Style Selector="Button.roomStrip">
+            <Setter Property="Width" Value="44" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="0,18,0,0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.roomStrip /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="Button.roomStrip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0CFFFFFF" />
+        </Style>
+        <Style Selector="Button.roomStrip Path">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+        <Style Selector="Button.roomStrip TextBlock">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="2" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <Window.DataTemplates>
+        <!-- Avalonia picks the first template whose DataType matches, so specific screens go first. -->
+        <DataTemplate DataType="vm:LaunchViewModel">
+            <views:LaunchView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:HomeViewModel">
+            <views:HomeView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:LobbyViewModel">
+            <views:LobbyView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:MatchmakingViewModel">
+            <views:MatchmakingView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:PostGameViewModel">
+            <views:PostGameView />
+        </DataTemplate>
+        <DataTemplate DataType="vm:ChampSelectViewModel">
+            <views:ChampSelectView />
+        </DataTemplate>
+
+        <!-- Generic placeholder for screens not built yet (e.g. game in progress) -->
+        <DataTemplate DataType="vm:ScreenViewModel">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+                <Panel Width="96" Height="96" HorizontalAlignment="Center" Margin="0,0,0,12">
+                    <Ellipse Stroke="{DynamicResource HairlineBrush}" StrokeThickness="2" />
+                    <Arc Classes="spinSlow" StartAngle="0" SweepAngle="90" Stroke="{DynamicResource AccentBrush}"
+                         StrokeThickness="2" StrokeLineCap="Round">
+                        <Arc.RenderTransform>
+                            <RotateTransform />
+                        </Arc.RenderTransform>
+                    </Arc>
+                    <Border Width="18" Height="18" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border.RenderTransform>
+                            <RotateTransform Angle="45" />
+                        </Border.RenderTransform>
+                    </Border>
+                </Panel>
+                <TextBlock Text="{Binding Title}" Classes="display" HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding Description}" Classes="muted" HorizontalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <Panel Margin="{Binding $parent[Window].OffScreenMargin}">
+        <!-- Ambient backdrop: two soft glows behind everything -->
+        <Panel IsHitTestVisible="False" ClipToBounds="True">
+            <Ellipse Width="1100" Height="800" HorizontalAlignment="Left" VerticalAlignment="Top"
+                     Margin="-380,-420,0,0" Fill="{DynamicResource BackdropGlowABrush}" />
+            <Ellipse Width="1200" Height="900" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                     Margin="0,0,-300,-500" Fill="{DynamicResource BackdropGlowBBrush}" />
+            <!-- The theme's animated layer: hex grid, film grain, neon floor or aurora -->
+            <controls:ThemeBackdrop Palette="{Binding Themes.CurrentTheme}" IsAnimated="{Binding Themes.AnimatedBackground}" />
+        </Panel>
+
+        <DockPanel>
+            <!-- ============ Nav rail (empty space drags the window, like a title bar) ============ -->
+            <Border DockPanel.Dock="Left" Width="78" Background="{DynamicResource HeaderBrush}"
+                    BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="0,0,1,0"
+                    PointerPressed="OnTitleBarPressed">
+                <DockPanel Margin="0,16,0,14">
+                    <!-- Brand -->
+                    <Panel DockPanel.Dock="Top" Width="30" Height="30" Margin="0,0,0,22" ToolTip.Tip="League Companion">
+                        <Border Width="20" Height="20" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                BoxShadow="{DynamicResource AccentGlow_0_14_0_25}">
+                            <Border.RenderTransform>
+                                <RotateTransform Angle="45" />
+                            </Border.RenderTransform>
+                        </Border>
+                        <Border Width="7" Height="7" Background="{DynamicResource AccentBrush}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border.RenderTransform>
+                                <RotateTransform Angle="45" />
+                            </Border.RenderTransform>
+                        </Border>
+                    </Panel>
+
+                    <!-- Tools at the bottom -->
+                    <StackPanel DockPanel.Dock="Bottom" Spacing="2">
+                        <ToggleButton Classes="rail" IsChecked="{Binding AutoAcceptReadyCheck}"
+                                      ToolTip.Tip="Auto-accept: accept ready checks automatically when a match is found">
+                            <StackPanel Spacing="5">
+                                <Path Data="M1.5,8 A6.5,6.5 0 1 1 14.5,8 A6.5,6.5 0 1 1 1.5,8 Z M5,8.3 L7.2,10.5 L11.2,5.8" />
+                                <TextBlock Text="AUTO" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button Classes="rail" Command="{Binding ShowRealClientCommand}" ToolTip.Tip="Show the official client">
+                            <StackPanel Spacing="5">
+                                <Path Data="M9.5,1.5 H14.5 V6.5 M14.5,1.5 L7.5,8.5 M12,10 V14.5 H1.5 V4 H6" />
+                                <TextBlock Text="CLIENT" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Places -->
+                    <StackPanel Spacing="2">
+                        <Button Classes="rail" Classes.active="{Binding IsPlayActive}" Command="{Binding GoPlayCommand}"
+                                ToolTip.Tip="Play">
+                            <StackPanel Spacing="5">
+                                <Path Data="M3.5,1.8 L14,8 L3.5,14.2 Z" />
+                                <TextBlock Text="PLAY" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="rail" Classes.active="{Binding Profile.IsOpen}" Command="{Binding OpenMyProfileCommand}"
+                                ToolTip.Tip="Your profile">
+                            <StackPanel Spacing="5">
+                                <Path Data="M5,4.6 A3,3 0 1 1 11,4.6 A3,3 0 1 1 5,4.6 Z M1.8,15 C2.4,10.4 13.6,10.4 14.2,15" />
+                                <TextBlock Text="PROFILE" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="rail" Classes.active="{Binding Collection.IsOpen}" Command="{Binding OpenCollectionCommand}"
+                                ToolTip.Tip="Champions, skins and honor">
+                            <StackPanel Spacing="5">
+                                <Path Data="M1.5,1.5 H6.5 V6.5 H1.5 Z M9.5,1.5 H14.5 V6.5 H9.5 Z M1.5,9.5 H6.5 V14.5 H1.5 Z M9.5,9.5 H14.5 V14.5 H9.5 Z" />
+                                <TextBlock Text="COLLECTION" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="rail" Classes.active="{Binding RuneEditor.IsOpen}" Command="{Binding OpenRunesCommand}"
+                                ToolTip.Tip="Rune pages">
+                            <StackPanel Spacing="5">
+                                <Path Data="M8,1 L14.5,8 L8,15 L1.5,8 Z M8,5 L11,8 L8,11 L5,8 Z" />
+                                <TextBlock Text="RUNES" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="rail" Classes.active="{Binding Themes.IsOpen}" Command="{Binding OpenThemesCommand}"
+                                ToolTip.Tip="Change how the app looks">
+                            <StackPanel Spacing="5">
+                                <Path Data="M8,1.5 C8,1.5 13,7 13,10 A5,5 0 0 1 3,10 C3,7 8,1.5 8,1.5 Z M6,10.5 A2,2 0 0 0 8,12.5" />
+                                <TextBlock Text="THEMES" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- ============ Top bar (also the title bar: drag to move, double-click to maximize) ============ -->
+            <Panel DockPanel.Dock="Top">
+                <Border Padding="24,0,8,0" Height="54" Background="{DynamicResource HeaderBrush}"
+                        PointerPressed="OnTitleBarPressed">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <!-- Where you are, and the connection -->
+                        <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentScreen.Title}" FontSize="15" VerticalAlignment="Center"
+                                       FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource DisplayWeight}"
+                                       LetterSpacing="{DynamicResource TitleTracking}" />
+                            <Border Classes="statusPill" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Panel Width="14" Height="14" VerticalAlignment="Center">
+                                        <Ellipse Classes="halo pulse"
+                                                 Classes.connected="{Binding IsConnected}"
+                                                 Classes.reconnecting="{Binding IsReconnecting}" />
+                                        <Ellipse Width="7" Height="7" Classes="status"
+                                                 Classes.connected="{Binding IsConnected}"
+                                                 Classes.reconnecting="{Binding IsReconnecting}" />
+                                    </Panel>
+                                    <TextBlock Text="{Binding ConnectionText}" FontSize="12" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" ToolTip.Tip="{Binding PhaseText}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- You, and your friends -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="summoner" Command="{Binding OpenMyProfileCommand}"
+                                    IsVisible="{Binding SummonerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                    ToolTip.Tip="View your profile">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SummonerName}" FontSize="13" FontWeight="Bold"
+                                                   HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding SummonerDetail}" FontSize="11" Classes="muted"
+                                                   HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                    <Border Width="36" Height="36" CornerRadius="18" BorderThickness="2" Padding="1"
+                                            BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceRaisedBrush}"
+                                            BoxShadow="{DynamicResource AccentGlow_0_14_0_25}">
+                                        <Border CornerRadius="16" ClipToBounds="True">
+                                            <Image Source="{Binding SummonerIcon.Image}" Stretch="UniformToFill" />
+                                        </Border>
+                                    </Border>
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="friendsBtn" Classes.active="{Binding IsSocialOpen}" Command="{Binding ToggleSocialCommand}"
+                                    ToolTip.Tip="Friends and chat">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Path Data="M3.5,4.8 A2.6,2.6 0 1 1 8.7,4.8 A2.6,2.6 0 1 1 3.5,4.8 Z M0.8,14 C1.2,9.8 11,9.8 11.4,14 M10.2,2.6 A2.4,2.4 0 0 1 10.8,7.2 M12.2,9.6 C14,10.2 15,11.6 15.2,13.4" />
+                                    <TextBlock Text="{Binding Friends.OnlineCount}" FontWeight="SemiBold" FontSize="13"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <!-- Window buttons -->
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                            <Border Width="1" Height="20" Background="{DynamicResource HairlineBrush}" Margin="0,0,8,0" />
+                            <Button Classes="winBtn" Click="OnMinimizeClick" ToolTip.Tip="Minimize">
+                                <Path Data="M0,5.5 H10" Width="10" Height="10" />
+                            </Button>
+                            <Button Classes="winBtn" Click="OnMaximizeClick" ToolTip.Tip="Maximize">
+                                <Panel>
+                                    <Path x:Name="MaximizeGlyph" Data="M0.5,0.5 H9.5 V9.5 H0.5 Z" Width="10" Height="10" />
+                                    <Path x:Name="RestoreGlyph" Data="M2.5,2.5 V0.5 H9.5 V7.5 H7.5 M0.5,2.5 H7.5 V9.5 H0.5 Z"
+                                          Width="10" Height="10" IsVisible="False" />
+                                </Panel>
+                            </Button>
+                            <Button Classes="winBtn close" Click="OnCloseClick" ToolTip.Tip="Close">
+                                <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" Width="10" Height="10" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Classes="rule" VerticalAlignment="Bottom" />
+            </Panel>
+
+            <!-- Feature warnings: broken endpoints, failed actions -->
+            <Border DockPanel.Dock="Top" Background="#2A1417" BorderBrush="#5C2429" BorderThickness="0,0,0,1"
+                    Padding="20,9"
+                    IsVisible="{Binding Warning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Classes="badge" Background="{DynamicResource Crimson25}">
+                        <TextBlock Text="HEADS UP" Foreground="#FFB4AE" />
+                    </Border>
+                    <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Foreground="#FFD6D2" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <!-- ============ Party chat dock: there whenever you're in a party (champ select has its own) ============ -->
+            <Border DockPanel.Dock="Right" Classes="roomDock" IsVisible="{Binding ShowRoomDock}">
+                <Panel>
+                    <DockPanel Width="320" Margin="16,16,16,14" IsVisible="{Binding IsRoomDockOpen}">
+                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="LOBBY CHAT" Classes="eyebrow" />
+                                <TextBlock Text="{Binding Chat.RoomTitle}" FontSize="15" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="winBtn" Command="{Binding ToggleRoomDockCommand}"
+                                    ToolTip.Tip="Fold the chat away" VerticalAlignment="Top">
+                                <Path Data="M3,0.5 L8,5 L3,9.5" Width="10" Height="10" />
+                            </Button>
+                        </Grid>
+                        <views:ConversationView DataContext="{Binding Chat.Room}" />
+                    </DockPanel>
+
+                    <!-- Folded: a strip with a chat icon; click to open -->
+                    <Button Classes="roomStrip" Command="{Binding ToggleRoomDockCommand}" IsVisible="{Binding !IsRoomDockOpen}"
+                            ToolTip.Tip="Show the lobby chat">
+                        <StackPanel Spacing="10">
+                            <Path Data="M1.5,2.5 H14.5 V11 H6.5 L3,14 V11 H1.5 Z" />
+                            <LayoutTransformControl>
+                                <LayoutTransformControl.LayoutTransform>
+                                    <RotateTransform Angle="90" />
+                                </LayoutTransformControl.LayoutTransform>
+                                <TextBlock Text="CHAT" />
+                            </LayoutTransformControl>
+                        </StackPanel>
+                    </Button>
+                </Panel>
+            </Border>
+
+            <!-- ============ Screen + overlays ============ -->
+            <Grid>
+                <!-- Screens change with the theme's own transition -->
+                <TransitioningContentControl Content="{Binding CurrentScreen}" Margin="32,26,32,24">
+                    <TransitioningContentControl.PageTransition>
+                        <fx:ThemedPageTransition />
+                    </TransitioningContentControl.PageTransition>
+                </TransitioningContentControl>
+
+                <!-- Incoming party invites: non-blocking cards in the bottom-right corner -->
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="20" Spacing="8" Width="320">
+                    <ItemsControl ItemsSource="{Binding Invites.Invites}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InviteRow">
+                                <Border Margin="0,0,0,10" Padding="16,14" Classes="overlay"
+                                        BorderBrush="{DynamicResource AccentDeepBrush}">
+                                    <StackPanel Spacing="10">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="PARTY INVITE" Classes="eyebrow" />
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Detail}" Classes="muted" FontSize="12" />
+                                        </StackPanel>
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                            <Button Content="Accept" Classes="accent" IsEnabled="{Binding Invite.CanAccept}"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Invites.AcceptCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Grid.Column="1" Content="Decline"
+                                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).Invites.DeclineCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Invites.ErrorMessage}" Classes="error"
+                               IsVisible="{Binding Invites.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+
+                <!-- Profile: over the current screen, under the ready check so a pop is never hidden -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Profile.IsOpen}" fx:Reveal.OnShow="True">
+                    <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1100">
+                        <views:ProfileView DataContext="{Binding Profile}" />
+                    </Border>
+                </Border>
+
+                <!-- Collection: champions and skins, under the ready check -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Collection.IsOpen}" fx:Reveal.OnShow="True">
+                    <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1200">
+                        <views:CollectionView DataContext="{Binding Collection}" />
+                    </Border>
+                </Border>
+
+                <!-- Themes: over the current screen, under the ready check -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Themes.IsOpen}" fx:Reveal.OnShow="True">
+                    <Border Margin="24" Padding="28,24" Classes="overlay" MaxWidth="1120">
+                        <views:ThemesView DataContext="{Binding Themes}" />
+                    </Border>
+                </Border>
+
+                <!-- Rune pages: over the current screen (champ select included), under the ready check -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding RuneEditor.IsOpen}" fx:Reveal.OnShow="True">
+                    <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1000">
+                        <views:RuneEditorView DataContext="{Binding RuneEditor}" />
+                    </Border>
+                </Border>
+
+                <!-- ============ Friends and chat drawer: slides in from the right, over everything but the ready check ============ -->
+                <Panel Classes="drawerHost" Classes.open="{Binding IsSocialOpen}" ClipToBounds="True">
+                    <Border Classes="drawerScrim" PointerPressed="OnDrawerScrimPressed" />
+                    <Border Classes="drawer" Width="350" HorizontalAlignment="Right" Padding="18,16,18,14">
+                        <DockPanel>
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="SOCIAL" Classes="eyebrow" />
+                                    <TextBlock Text="Friends" Classes="title" FontSize="20" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="winBtn" Command="{Binding CloseSocialCommand}"
+                                        ToolTip.Tip="Close (Esc)" VerticalAlignment="Top">
+                                    <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" Width="10" Height="10" />
+                                </Button>
+                            </Grid>
+
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Chat.ErrorMessage}" Classes="error"
+                                       FontSize="12" Margin="0,8,0,0"
+                                       IsVisible="{Binding Chat.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                            <Panel>
+                                <Panel IsVisible="{Binding !Chat.HasDirect}">
+                                    <views:FriendsPanel DataContext="{Binding Friends}" />
+                                </Panel>
+                                <DockPanel IsVisible="{Binding Chat.HasDirect}">
+                                    <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,12">
+                                        <Button Classes="ghost" Content="&#x2190;" FontSize="16" Padding="10,4"
+                                                Command="{Binding Chat.CloseDirectCommand}" ToolTip.Tip="Back to friends" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="DIRECT MESSAGE" Classes="eyebrow" />
+                                            <TextBlock Text="{Binding Chat.Direct.Title}" FontSize="16" FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <views:ConversationView DataContext="{Binding Chat.Direct}" />
+                                </DockPanel>
+                            </Panel>
+                        </DockPanel>
+                    </Border>
+                </Panel>
+
+                <!-- Ready check popup: dims the current screen and blocks clicks to it while open -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding ReadyCheck.IsOpen}" fx:Reveal.OnShow="True">
+                    <Grid>
+                        <!-- Sonar ripples behind the card -->
+                        <Panel Width="760" Height="760" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               IsHitTestVisible="False">
+                            <Ellipse Classes="ripple" Stroke="{DynamicResource Accent50}" StrokeThickness="2">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Classes="ripple2" Stroke="{DynamicResource Energy40}" StrokeThickness="1.5">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Classes="ripple3" Stroke="{DynamicResource Accent30}" StrokeThickness="1">
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform />
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Panel>
+                    <Panel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <!-- Breathing gold halo behind the card -->
+                        <Border Classes="pulse" CornerRadius="{DynamicResource OverlayCornerRadius}" Margin="-6"
+                                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                                BoxShadow="{DynamicResource AccentGlow_0_80_8_40}" />
+                        <Border Padding="56,40" Classes="overlay" MinWidth="440"
+                                BorderBrush="{DynamicResource AccentDeepBrush}">
+                            <StackPanel Spacing="18">
+                                <Panel Width="64" Height="64" HorizontalAlignment="Center">
+                                    <Ellipse Stroke="{DynamicResource Accent20}" StrokeThickness="2" />
+                                    <Arc Classes="spin" StartAngle="0" SweepAngle="110" Stroke="{DynamicResource AccentBrush}"
+                                         StrokeThickness="3" StrokeLineCap="Round">
+                                        <Arc.RenderTransform>
+                                            <RotateTransform />
+                                        </Arc.RenderTransform>
+                                    </Arc>
+                                    <Border Width="16" Height="16" Background="{DynamicResource AccentFillBrush}"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border.RenderTransform>
+                                            <RotateTransform Angle="45" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Panel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="READY CHECK" Classes="eyebrow" HorizontalAlignment="Center" />
+                                    <TextBlock Text="Match found" FontSize="42" HorizontalAlignment="Center"
+                                               FontFamily="{DynamicResource DisplayFont}" FontWeight="{DynamicResource DisplayWeight}"
+                                               LetterSpacing="{DynamicResource DisplayTracking}">
+                                        <TextBlock.Effect>
+                                            <DropShadowEffect OffsetX="0" OffsetY="0" BlurRadius="24" Color="{DynamicResource Accent50Color}" />
+                                        </TextBlock.Effect>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding ReadyCheck.StatusText}" Classes="muted" HorizontalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,6,0,0">
+                                    <Panel>
+                                        <Button x:Name="AcceptButton" Content="Accept" Command="{Binding ReadyCheck.AcceptCommand}"
+                                                Classes="accent hero" MinWidth="200" />
+                                        <Border Classes="sheenClip" IsVisible="{Binding #AcceptButton.IsEffectivelyEnabled}">
+                                            <Border Classes="sheen">
+                                                <Border.RenderTransform>
+                                                    <TranslateTransform />
+                                                </Border.RenderTransform>
+                                            </Border>
+                                        </Border>
+                                    </Panel>
+                                    <Button Content="Decline" Command="{Binding ReadyCheck.DeclineCommand}" Classes="danger"
+                                            Width="120" Height="52" CornerRadius="{DynamicResource ControlCornerRadius}"
+                                            HorizontalContentAlignment="Center" VerticalContentAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ReadyCheck.ErrorMessage}" Classes="error" HorizontalAlignment="Center"
+                                           IsVisible="{Binding ReadyCheck.ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Border>
+                    </Panel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </DockPanel>
+    </Panel>
+</Window>

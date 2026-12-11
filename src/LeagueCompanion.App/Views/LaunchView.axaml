@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.LaunchView"
+             x:DataType="vm:LaunchViewModel">
+
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="18" MaxWidth="480">
+        <!-- Emblem: slow orbit around a gold diamond -->
+        <Panel Width="132" Height="132" HorizontalAlignment="Center" Margin="0,0,0,8">
+            <Ellipse>
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Offset="0" Color="{DynamicResource Accent20Color}" />
+                        <GradientStop Offset="1" Color="{DynamicResource Accent0Color}" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Margin="14" Stroke="{DynamicResource Accent18}" StrokeThickness="1" />
+            <Arc Margin="14" Classes="spinSlow" StartAngle="0" SweepAngle="70" Stroke="{DynamicResource AccentBrush}"
+                 StrokeThickness="2" StrokeLineCap="Round">
+                <Arc.RenderTransform>
+                    <RotateTransform />
+                </Arc.RenderTransform>
+            </Arc>
+            <Border Width="40" Height="40" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.RenderTransform>
+                    <RotateTransform Angle="45" />
+                </Border.RenderTransform>
+            </Border>
+            <Border Width="14" Height="14" Background="{DynamicResource AccentFillBrush}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Border.RenderTransform>
+                    <RotateTransform Angle="45" />
+                </Border.RenderTransform>
+            </Border>
+        </Panel>
+
+        <StackPanel Spacing="8">
+            <TextBlock Text="LEAGUE COMPANION" Classes="eyebrow" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Heading}" Classes="display" FontSize="38" HorizontalAlignment="Center"
+                       TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Detail}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                       HorizontalAlignment="Center" LineHeight="21" />
+        </StackPanel>
+
+        <ProgressBar IsIndeterminate="True" Width="220" Height="3" MinHeight="3" IsVisible="{Binding IsWorking}"
+                     HorizontalAlignment="Center" />
+
+        <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,6,0,0">
+            <Panel IsVisible="{Binding ShowPlay}">
+                <Button x:Name="PlayButton" Content="{Binding PlayText}" Command="{Binding PlayCommand}" Classes="accent hero" />
+                <Border Classes="sheenClip" IsVisible="{Binding #PlayButton.IsEffectivelyEnabled}">
+                    <Border Classes="sheen">
+                        <Border.RenderTransform>
+                            <TranslateTransform />
+                        </Border.RenderTransform>
+                    </Border>
+                </Border>
+            </Panel>
+            <Button Content="{Binding RiotClientButtonText}" Command="{Binding ShowRiotClientCommand}"
+                    IsVisible="{Binding ShowRiotClientButton}" Height="52" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="22,0"
+                    VerticalContentAlignment="Center" />
+        </StackPanel>
+
+        <Border Classes="errorBar" HorizontalAlignment="Center"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding ErrorMessage}" Classes="error" TextAlignment="Center" />
+        </Border>
+
+        <Border Classes="rule" Margin="40,14,40,0" />
+
+        <ToggleButton Classes="chip" Content="Start League when this app opens" IsChecked="{Binding LaunchOnStart}"
+                      HorizontalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+            <Border Width="6" Height="6" Background="{DynamicResource JadeBrush}" CornerRadius="3" VerticalAlignment="Center" />
+            <TextBlock Text="Your password goes into Riot's own sign-in window. This app never sees it."
+                       FontSize="12" Classes="faint" TextWrapping="Wrap" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

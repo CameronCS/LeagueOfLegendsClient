@@ -1,0 +1,556 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             xmlns:lobby="using:LeagueCompanion.Core.Lobby"
+             xmlns:views="using:LeagueCompanion.App.Views"
+             x:Class="LeagueCompanion.App.Views.LobbyView"
+             x:DataType="vm:LobbyViewModel">
+
+    <UserControl.Styles>
+        <!-- Party lineup cards; yours is edged in the accent -->
+        <Style Selector="Border.member">
+            <Setter Property="Width" Value="180" />
+            <Setter Property="Height" Value="280" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.member:pointerover">
+            <Setter Property="RenderTransform" Value="translateY(-4px)" />
+        </Style>
+        <Style Selector="Border.member.local">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent70}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_12_40_0_18}" />
+        </Style>
+        <Style Selector="Ellipse.crestGlow">
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Energy13Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Energy0Color}" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Border.member.local Ellipse.crestGlow">
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Accent25Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Accent0Color}" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="TextBlock.memberName">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource DisplayWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource TitleTracking}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="Border.rolePill">
+            <Setter Property="Background" Value="#0DFFFFFF" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Padding" Value="8,7" />
+        </Style>
+        <Style Selector="Ellipse.stageLight">
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Accent10Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Accent0Color}" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+
+        <!-- Empty places: a dashed outline with a plus; lights up on hover when you can invite -->
+        <Style Selector="Button.openSlot">
+            <Setter Property="Width" Value="180" />
+            <Setter Property="Height" Value="280" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.openSlot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent5}" />
+        </Style>
+        <Style Selector="Button.openSlot:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="Button.openSlot:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Rectangle.slotOutline">
+            <Setter Property="Stroke" Value="{DynamicResource EdgeHoverBrush}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeDashArray" Value="5,4" />
+            <Setter Property="RadiusX" Value="10" />
+            <Setter Property="RadiusY" Value="10" />
+        </Style>
+        <Style Selector="Button.openSlot:pointerover Rectangle.slotOutline">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Ellipse.plusRing">
+            <Setter Property="Stroke" Value="{DynamicResource EdgeHoverBrush}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+        </Style>
+        <Style Selector="Path.plus">
+            <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="Stretch" Value="Uniform" />
+        </Style>
+        <Style Selector="TextBlock.inviteText">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource EyebrowWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource EyebrowTracking}" />
+            <Setter Property="Foreground" Value="{DynamicResource FaintBrush}" />
+        </Style>
+        <Style Selector="Button.openSlot:pointerover Ellipse.plusRing">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Fill" Value="{DynamicResource Accent10}" />
+        </Style>
+        <Style Selector="Button.openSlot:pointerover Path.plus">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.openSlot:pointerover TextBlock.inviteText">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Deck cards along the bottom -->
+        <Style Selector="Border.deckCard">
+            <Setter Property="Padding" Value="18,14" />
+        </Style>
+        <!-- A glow that breathes behind Find Match while it can be pressed -->
+        <Style Selector="Border.findHalo">
+            <Setter Property="Margin" Value="-4" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_10_34_0_23}" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+        </Style>
+        <Style Selector="Border.crest">
+            <Setter Property="Width" Value="98" />
+            <Setter Property="Height" Value="98" />
+            <Setter Property="CornerRadius" Value="49" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+        </Style>
+        <Style Selector="Border.member.local Border.crest">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_24_0_30}" />
+        </Style>
+        <Style Selector="Path.role">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Stretch" Value="Uniform" />
+        </Style>
+
+        <!-- Role picker: a row of icon buttons; the chosen one lights up gold -->
+        <Style Selector="ListBox.roles ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeStrongBrush}" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent15}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_16_0_25}" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem Path.role">
+            <Setter Property="Stroke" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem:pointerover Path.role">
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem:selected Path.role">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource FaintBrush}" />
+        </Style>
+        <Style Selector="ListBox.roles ListBoxItem:selected TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="ListBox.roles:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+
+        <!-- Custom game bot controls: lane icons, move team, remove -->
+        <Style Selector="Button.botLane">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="5" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.botLane Path">
+            <Setter Property="Stroke" Value="{DynamicResource FaintBrush}" />
+            <Setter Property="StrokeThickness" Value="1.8" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Stretch" Value="Uniform" />
+        </Style>
+        <Style Selector="Button.botLane:pointerover Path">
+            <Setter Property="Stroke" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector="Button.botLane.current /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent18}" />
+        </Style>
+        <Style Selector="Button.botLane.current Path">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.botLevel">
+            <Setter Property="Padding" Value="7,1" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource FaintBrush}" />
+        </Style>
+        <Style Selector="Button.botLevel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#10FFFFFF" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        </Style>
+        <Style Selector="Button.botLevel.current /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent18}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.botTool">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="Button.botTool.remove:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Crimson15}" />
+            <Setter Property="Foreground" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+
+        <!-- Custom game team rows -->
+        <Style Selector="Border.teamRow">
+            <Setter Property="Background" Value="{DynamicResource CardSheenBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.teamRow.local">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent60}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="RoleRow">
+            <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="RoleTemplate" x:DataType="vm:PositionOption">
+            <StackPanel Width="54" Height="50" Spacing="4" VerticalAlignment="Center" ToolTip.Tip="{Binding Name}">
+                <Path Classes="role" Data="{Binding Icon}" Width="18" Height="18" Margin="0,8,0,0"
+                      HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" FontSize="10" FontWeight="SemiBold" HorizontalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="TeamMemberTemplate" x:DataType="vm:PartyMemberRow">
+            <Border Classes="teamRow" Classes.local="{Binding IsLocal}">
+                <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,8" ColumnSpacing="12">
+                    <Border Width="36" Height="36" CornerRadius="18" ClipToBounds="True"
+                            Background="{DynamicResource SurfaceRaisedBrush}">
+                        <Image Source="{Binding Icon.Image}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <Border Classes="badge gold" IsVisible="{Binding IsLeader}">
+                                <TextBlock Text="HOST" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Detail}" FontSize="12" Classes="muted" IsVisible="{Binding !CanEditBot}" />
+                        <!-- Host, bots: the difficulty, one click to change -->
+                        <ItemsControl ItemsSource="{Binding DifficultyChoices}" IsVisible="{Binding CanEditBot}" Margin="-7,2,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BotDifficultyChoice">
+                                    <Button Classes="botLevel" Classes.current="{Binding IsCurrent}" Content="{Binding Name}"
+                                            Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).SetBotDifficultyCommand}"
+                                            CommandParameter="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Host only, bots only -->
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center"
+                                IsVisible="{Binding CanEditBot}">
+                        <ItemsControl ItemsSource="{Binding LaneChoices}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BotLaneChoice">
+                                    <Button Classes="botLane" Classes.current="{Binding IsCurrent}" ToolTip.Tip="{Binding Tip}"
+                                            Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).SetBotLaneCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Path Data="{Binding Icon}" />
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Width="1" Height="18" Background="{DynamicResource HairlineBrush}" Margin="4,0" />
+                        <Button Classes="botTool" Content="&#x21C4;" ToolTip.Tip="Move to the other team"
+                                Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).MoveBotCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Classes="botTool remove" Content="&#x2715;" ToolTip.Tip="Remove bot"
+                                Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).RemoveBotCommand}"
+                                CommandParameter="{Binding}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto" MaxWidth="1120" RowSpacing="18">
+
+        <!-- The queue is the headline; changing it or leaving sit on the right -->
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="LOBBY" Classes="eyebrow" />
+                <TextBlock Text="{Binding QueueName}" Classes="display" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Change mode" Command="{Binding ChangeModeCommand}"
+                    IsEnabled="{Binding !IsBusy}" VerticalAlignment="Center" />
+            <Button Grid.Column="2" Content="Leave" Classes="danger" Command="{Binding LeaveCommand}" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Custom game: two teams, bots, and the leader starts it -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="20" IsVisible="{Binding IsCustom}">
+            <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource AzureBrush}"
+                            VerticalAlignment="Center" />
+                    <TextBlock Text="Blue team" Classes="title" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Team100}" ItemTemplate="{StaticResource TeamMemberTemplate}" />
+                <Button Content="+ Add bot" Classes="ghost" Command="{Binding AddBotCommand}" CommandParameter="100"
+                        IsVisible="{Binding IsCustomLeader}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Width="10" Height="10" CornerRadius="5" Background="{DynamicResource CrimsonBrush}"
+                            VerticalAlignment="Center" />
+                    <TextBlock Text="Red team" Classes="title" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Team200}" ItemTemplate="{StaticResource TeamMemberTemplate}" />
+                <Button Content="+ Add bot" Classes="ghost" Command="{Binding AddBotCommand}" CommandParameter="200"
+                        IsVisible="{Binding IsCustomLeader}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Party: everyone on a stage, with an "Invite" card in each empty place -->
+        <Panel Grid.Row="1" IsVisible="{Binding !IsCustom}">
+            <!-- A pool of light under the lineup -->
+            <Ellipse Classes="stageLight" Width="900" Height="220" VerticalAlignment="Center" Margin="0,260,0,0"
+                     IsHitTestVisible="False" />
+            <!-- Shrinks (never grows) to fit a narrow window, e.g. with the chat open -->
+            <Viewbox StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="14">
+                <ItemsControl ItemsSource="{Binding Members}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="14" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PartyMemberRow">
+                            <Border Classes="member" Classes.local="{Binding IsLocal}">
+                                <Panel>
+                                    <!-- Glow behind the crest -->
+                                    <Ellipse Classes="crestGlow" Width="170" Height="170" VerticalAlignment="Top" Margin="0,-6,0,0" />
+                                    <Grid RowDefinitions="Auto,*,Auto" Margin="14,14">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Border Classes="badge gold" IsVisible="{Binding IsLeader}" HorizontalAlignment="Left">
+                                                <TextBlock Text="LEADER" />
+                                            </Border>
+                                            <Border Grid.Column="1" Classes="badge jade" IsVisible="{Binding IsReady}">
+                                                <TextBlock Text="READY" />
+                                            </Border>
+                                        </Grid>
+
+                                        <StackPanel Grid.Row="1" VerticalAlignment="Center" Spacing="14">
+                                            <Border Classes="crest" HorizontalAlignment="Center" Padding="3">
+                                                <Border CornerRadius="46" ClipToBounds="True">
+                                                    <Image Source="{Binding Icon.Image}" Stretch="UniformToFill" />
+                                                </Border>
+                                            </Border>
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Classes="memberName" Text="{Binding Name}" />
+                                                <TextBlock Text="{Binding Detail}" FontSize="12" Classes="muted"
+                                                           HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                                                           MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <Border Grid.Row="2" Classes="rolePill"
+                                                IsVisible="{Binding PositionsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
+                                                <Path Classes="role" Data="{Binding FirstRoleIcon}" Width="14" Height="14"
+                                                      VerticalAlignment="Center" IsVisible="{Binding HasRoleIcons}" />
+                                                <Path Classes="role" Data="{Binding SecondRoleIcon}" Width="14" Height="14" Opacity="0.6"
+                                                      VerticalAlignment="Center"
+                                                      IsVisible="{Binding SecondRoleIcon, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                                <TextBlock Text="{Binding PositionsText}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </Panel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <ItemsControl ItemsSource="{Binding OpenSlots}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="14" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OpenSlotRow">
+                            <Button Classes="openSlot" IsEnabled="{Binding CanInvite}"
+                                    Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).InviteCommand}"
+                                    ToolTip.Tip="Invite a friend">
+                                <Panel>
+                                    <Rectangle Classes="slotOutline" />
+                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12">
+                                        <Panel Width="56" Height="56" HorizontalAlignment="Center">
+                                            <Ellipse Classes="plusRing" />
+                                            <Path Classes="plus" Data="M8,1 V15 M1,8 H15" Width="18" Height="18" />
+                                        </Panel>
+                                        <TextBlock Classes="inviteText" Text="INVITE" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Panel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            </Viewbox>
+        </Panel>
+
+        <!-- Custom game controls -->
+        <StackPanel Grid.Row="2" Spacing="12" HorizontalAlignment="Center" IsVisible="{Binding IsCustom}">
+            <Border Classes="card" Padding="14,10" HorizontalAlignment="Center" IsVisible="{Binding IsCustomLeader}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="NEW BOTS" Classes="label" VerticalAlignment="Center" />
+                    <ComboBox Width="150" ItemsSource="{Binding BotDifficulties}" SelectedItem="{Binding SelectedBotDifficulty}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BotDifficultyOption">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox Width="190" ItemsSource="{Binding BotChampions}" SelectedItem="{Binding SelectedBotChampion}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:BotChampionOption">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+            <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                <Button Content="Switch team" Command="{Binding SwitchTeamCommand}" Height="52" CornerRadius="{DynamicResource ControlCornerRadius}"
+                        Padding="22,0" VerticalContentAlignment="Center" />
+                <Button Content="Start game" Command="{Binding StartCustomCommand}" Classes="accent hero"
+                        IsVisible="{Binding IsCustomLeader}" />
+            </StackPanel>
+            <TextBlock Text="Waiting for the host to start." Classes="muted" HorizontalAlignment="Center"
+                       IsVisible="{Binding !IsCustomLeader}" />
+        </StackPanel>
+
+        <!-- Deck: roles and the draft plan on the left, Find Match on the right -->
+        <DockPanel Grid.Row="2" IsVisible="{Binding !IsCustom}">
+            <StackPanel DockPanel.Dock="Right" Spacing="10" VerticalAlignment="Center" Margin="18,0,0,0">
+                <Border Classes="errorBar" HorizontalAlignment="Center" MaxWidth="300"
+                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding ErrorMessage}" Classes="error" TextWrapping="Wrap" />
+                </Border>
+                <Panel HorizontalAlignment="Center">
+                    <Border Classes="findHalo" IsVisible="{Binding #FindMatchButton.IsEffectivelyEnabled}" />
+                    <Button x:Name="FindMatchButton" Content="Find Match" Command="{Binding FindMatchCommand}"
+                            Classes="accent hero" MinWidth="260" Height="60" />
+                    <Border Classes="sheenClip" IsVisible="{Binding #FindMatchButton.IsEffectivelyEnabled}">
+                        <Border Classes="sheen">
+                            <Border.RenderTransform>
+                                <TranslateTransform />
+                            </Border.RenderTransform>
+                        </Border>
+                    </Border>
+                </Panel>
+                <TextBlock Text="{Binding FindMatchHint}" Classes="muted" HorizontalAlignment="Center" TextWrapping="Wrap"
+                           MaxWidth="280" TextAlignment="Center"
+                           IsVisible="{Binding FindMatchHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <WrapPanel VerticalAlignment="Bottom">
+            <Border Classes="card deckCard" Margin="0,0,14,0" IsVisible="{Binding UsesPositions}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="PRIMARY ROLE" Classes="label" />
+                    <ListBox Classes="roles" ItemsSource="{Binding PositionOptions}" SelectedItem="{Binding FirstPosition}"
+                             ItemsPanel="{StaticResource RoleRow}" ItemTemplate="{StaticResource RoleTemplate}" />
+                    <TextBlock Text="SECONDARY ROLE" Classes="label" Margin="0,4,0,0" />
+                    <ListBox Classes="roles" ItemsSource="{Binding SecondPositionOptions}"
+                             SelectedItem="{Binding SecondPosition}" IsEnabled="{Binding IsSecondPositionEnabled}"
+                             ItemsPanel="{StaticResource RoleRow}" ItemTemplate="{StaticResource RoleTemplate}" />
+                </StackPanel>
+            </Border>
+                <Panel>
+                    <views:DraftPlanEditor DataContext="{Binding Plan}" />
+                </Panel>
+            </WrapPanel>
+        </DockPanel>
+    </Grid>
+</UserControl>

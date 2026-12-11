@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LeagueCompanion.App/LeagueCompanion.App.csproj" />
+    <Project Path="src/LeagueCompanion.Core/LeagueCompanion.Core.csproj" />
+    <Project Path="src/LeagueCompanion.Lcu/LeagueCompanion.Lcu.csproj" />
+    <Project Path="src/LeagueCompanion.Probe/LeagueCompanion.Probe.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LeagueCompanion.Tests/LeagueCompanion.Tests.csproj" />
+  </Folder>
+</Solution>

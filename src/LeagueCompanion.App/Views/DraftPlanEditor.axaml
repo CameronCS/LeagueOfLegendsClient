@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.DraftPlanEditor"
+             x:DataType="vm:DraftPlanViewModel">
+
+    <UserControl.Styles>
+        <!-- A plan slot: a portrait card that opens a champion picker -->
+        <Style Selector="Button.planSlot">
+            <Setter Property="Width" Value="80" />
+            <Setter Property="Height" Value="102" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Button.planSlot:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.planSlot.ban">
+            <Setter Property="BorderBrush" Value="{DynamicResource Crimson35}" />
+        </Style>
+        <Style Selector="Button.planSlot.ban:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Crimson13}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="Button.planSlot TextBlock.slotLabel">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.planSlot.ban TextBlock.slotLabel">
+            <Setter Property="Foreground" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="Button.planSlot Border.portrait">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent40}" />
+        </Style>
+        <Style Selector="Button.planSlot.ban Border.portrait">
+            <Setter Property="BorderBrush" Value="{DynamicResource Crimson60}" />
+        </Style>
+
+        <!-- Champion choices inside the picker -->
+        <Style Selector="Button.planChoice">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Button.planChoice:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent13}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="ChoiceGrid">
+            <WrapPanel />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="ChoiceTemplate" x:DataType="vm:ChampionTile">
+            <Button Classes="planChoice" ToolTip.Tip="{Binding Name}" Click="OnChoicePicked"
+                    Command="{Binding $parent[ItemsControl].((vm:PlanSlotViewModel)DataContext).ChooseCommand}"
+                    CommandParameter="{Binding}">
+                <StackPanel Width="58" Spacing="3">
+                    <Border Width="48" Height="48" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True" HorizontalAlignment="Center"
+                            Background="#0AFFFFFF">
+                        <Image Source="{Binding Icon}" />
+                    </Border>
+                    <TextBlock Text="{Binding Name}" FontSize="10" HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+
+        <!-- One slot: label, portrait (or an empty dashed frame), name; click to choose -->
+        <DataTemplate x:Key="SlotTemplate" x:DataType="vm:PlanSlotViewModel">
+            <Button Classes="planSlot" Classes.ban="{Binding IsBan}" Margin="0,0,8,0"
+                    ToolTip.Tip="Click to choose. Right-click to clear.">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Clear" Command="{Binding ClearCommand}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <Button.Flyout>
+                    <Flyout Placement="Bottom">
+                        <DockPanel Width="400" Height="380">
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,10">
+                                <TextBox Text="{Binding Picker.SearchText}" Watermark="Search champions"
+                                         CornerRadius="99" Padding="14,8" />
+                                <Button Grid.Column="1" Content="Clear" Classes="ghost" Command="{Binding ClearCommand}"
+                                        Click="OnChoicePicked" />
+                            </Grid>
+                            <ScrollViewer>
+                                <Panel>
+                                    <ItemsControl ItemsSource="{Binding Picker.BanChoices}" IsVisible="{Binding IsBan}"
+                                                  ItemsPanel="{StaticResource ChoiceGrid}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                                    <ItemsControl ItemsSource="{Binding Picker.PickChoices}" IsVisible="{Binding !IsBan}"
+                                                  ItemsPanel="{StaticResource ChoiceGrid}" ItemTemplate="{StaticResource ChoiceTemplate}" />
+                                </Panel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Flyout>
+                </Button.Flyout>
+
+                <StackPanel Spacing="6" Margin="0,10,0,0">
+                    <TextBlock Classes="slotLabel label" Text="{Binding Label}" FontSize="10" HorizontalAlignment="Center" />
+                    <Panel Width="52" Height="52" HorizontalAlignment="Center">
+                        <!-- Empty: a dashed frame with a plus -->
+                        <Rectangle IsVisible="{Binding IsEmpty}" RadiusX="12" RadiusY="12" Stroke="{DynamicResource EdgeStrongBrush}"
+                                   StrokeThickness="1.5" StrokeDashArray="3,3" />
+                        <TextBlock Text="+" FontSize="22" FontWeight="Light" Foreground="{DynamicResource DimBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsEmpty}" />
+                        <!-- Chosen -->
+                        <Border Classes="portrait" CornerRadius="{DynamicResource CardCornerRadius}" BorderThickness="2" ClipToBounds="True"
+                                IsVisible="{Binding !IsEmpty}">
+                            <Image Source="{Binding Champion.Icon, FallbackValue={x:Null}}" />
+                        </Border>
+                        <Line StartPoint="4,48" EndPoint="48,4" Stroke="{DynamicResource Crimson85}" StrokeThickness="2.5"
+                              StrokeLineCap="Round" IsVisible="{Binding ShowStrike}" />
+                    </Panel>
+                    <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Margin="4,0" />
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Border Classes="card" Padding="18,14">
+        <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel>
+                    <TextBlock Text="DRAFT PLAN" Classes="label" />
+                    <TextBlock Text="{Binding StatusText}" FontSize="12" Classes="muted" TextWrapping="Wrap" />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="chip" Content="Autopilot" IsChecked="{Binding IsEnabled}"
+                              VerticalAlignment="Top"
+                              ToolTip.Tip="Ban and lock in for you on your turn, so you can queue and step away." />
+            </Grid>
+
+            <StackPanel Orientation="Horizontal">
+                <ContentControl Content="{Binding Ban}" ContentTemplate="{StaticResource SlotTemplate}" />
+                <TextBlock Text="&#x203A;" FontSize="26" FontWeight="Light" Foreground="{DynamicResource EdgeStrongBrush}"
+                           VerticalAlignment="Center" Margin="2,0,10,4" />
+                <ItemsControl ItemsSource="{Binding Picks}" ItemTemplate="{StaticResource SlotTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </StackPanel>
+
+            <TextBlock Text="{Binding LastAction}" FontSize="12" Foreground="{DynamicResource AccentBrush}"
+                       IsVisible="{Binding HasLastAction}" />
+        </StackPanel>
+    </Border>
+</UserControl>

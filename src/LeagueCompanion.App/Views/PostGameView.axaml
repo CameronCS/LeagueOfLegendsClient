@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             xmlns:views="using:LeagueCompanion.App.Views"
+             xmlns:fx="using:LeagueCompanion.App.Effects"
+             x:Class="LeagueCompanion.App.Views.PostGameView"
+             x:DataType="vm:PostGameViewModel">
+
+    <UserControl.Styles>
+        <!-- VICTORY / DEFEAT in the theme's display face, glowing in the result's colour -->
+        <Style Selector="TextBlock.result">
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontSize" Value="56" />
+            <Setter Property="FontWeight" Value="{DynamicResource DisplayWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource DisplayTracking}" />
+            <Setter Property="Foreground" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="TextBlock.result.win">
+            <Setter Property="Foreground" Value="{DynamicResource JadeBrush}" />
+        </Style>
+
+        <!-- Result banner: a wash of the result's color from the left -->
+        <Style Selector="Border.banner">
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Crimson35}" />
+            <Setter Property="Padding" Value="26,20" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Crimson23Color}" />
+                    <GradientStop Offset="0.55" Color="{DynamicResource Crimson5Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Surface0Color}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Border.banner.win">
+            <Setter Property="BorderBrush" Value="{DynamicResource Jade35}" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Jade23Color}" />
+                    <GradientStop Offset="0.55" Color="{DynamicResource Jade5Color}" />
+                    <GradientStop Offset="1" Color="{DynamicResource Surface0Color}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+
+        <!-- LP change: the sign carries the meaning, the color backs it up -->
+        <Style Selector="TextBlock.delta">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#FF7B72" />
+        </Style>
+        <Style Selector="TextBlock.delta.gained">
+            <Setter Property="Foreground" Value="#56D364" />
+        </Style>
+
+        <Style Selector="Button.honor">
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Padding" Value="8,8,16,8" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+        </Style>
+        <Style Selector="Button.honor:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Accent10}" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- Waiting for the end-of-game stats -->
+        <StackPanel DockPanel.Dock="Top" Spacing="14" IsVisible="{Binding !HasSummary}" Margin="0,60,0,0"
+                    HorizontalAlignment="Center">
+            <Panel Width="72" Height="72" HorizontalAlignment="Center">
+                <Ellipse Stroke="{DynamicResource HairlineBrush}" StrokeThickness="2" />
+                <Arc Classes="spin" StartAngle="0" SweepAngle="90" Stroke="{DynamicResource AccentBrush}"
+                     StrokeThickness="3" StrokeLineCap="Round">
+                    <Arc.RenderTransform>
+                        <RotateTransform />
+                    </Arc.RenderTransform>
+                </Arc>
+            </Panel>
+            <StackPanel Spacing="4">
+                <TextBlock Text="POST-GAME" Classes="eyebrow" HorizontalAlignment="Center" />
+                <TextBlock Text="Game over" Classes="display" HorizontalAlignment="Center" />
+                <TextBlock Text="Waiting for the game's stats…" Classes="muted" HorizontalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Banner: result, mode and length, XP, mastery, and the way out -->
+        <Border DockPanel.Dock="Top" Classes="banner" Classes.win="{Binding IsWin}" Margin="0,0,0,16"
+                IsVisible="{Binding HasSummary}" fx:Reveal.OnShow="True" fx:Reveal.Sound="False">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="32">
+                <StackPanel VerticalAlignment="Center">
+                    <Panel>
+                        <TextBlock Classes="result win" Text="{Binding ResultText}" IsVisible="{Binding IsWin}">
+                            <TextBlock.Effect>
+                                <DropShadowEffect OffsetX="0" OffsetY="0" BlurRadius="26" Color="{DynamicResource Jade60Color}" />
+                            </TextBlock.Effect>
+                        </TextBlock>
+                        <TextBlock Classes="result" Text="{Binding ResultText}" IsVisible="{Binding !IsWin}">
+                            <TextBlock.Effect>
+                                <DropShadowEffect OffsetX="0" OffsetY="0" BlurRadius="26" Color="{DynamicResource Crimson60Color}" />
+                            </TextBlock.Effect>
+                        </TextBlock>
+                    </Panel>
+                    <TextBlock Text="{Binding SubtitleText}" Classes="muted" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="{Binding LevelText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <ProgressBar Width="200" Height="6" MinHeight="6" Maximum="100" Value="{Binding LevelPercent}"
+                                     VerticalAlignment="Center" ToolTip.Tip="Progress to the next level" />
+                        <TextBlock Text="{Binding XpText}" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasRanked}">
+                        <TextBlock Text="{Binding RankedText}" VerticalAlignment="Center" />
+                        <TextBlock Classes="delta" Classes.gained="{Binding LpGained}" Text="{Binding LpDeltaText}"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding RankedNote}" Classes="muted" VerticalAlignment="Center"
+                                   IsVisible="{Binding RankedNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasMastery}">
+                        <Border Width="30" Height="30" CornerRadius="15" ClipToBounds="True"
+                                BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5">
+                            <Image Source="{Binding MasteryChampion.Icon}" />
+                        </Border>
+                        <TextBlock Text="{Binding MasteryText}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <Button Content="Play again" Classes="accent hero" MinWidth="170" Command="{Binding PlayAgainCommand}" />
+                    <Button Content="Leave" Command="{Binding LeaveCommand}" Height="52" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="22,0"
+                            VerticalContentAlignment="Center" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Classes="errorBar" Margin="0,0,0,10"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
+        </Border>
+
+        <!-- Honor: pick a teammate (the client gives about 40 seconds), or skip -->
+        <Border DockPanel.Dock="Top" Classes="card" Padding="18,14" Margin="0,0,0,16" IsVisible="{Binding IsHonorVoting}"
+                BorderBrush="{DynamicResource Accent40}">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                        <TextBlock Text="SPORTSMANSHIP" Classes="eyebrow" />
+                        <TextBlock Text="Honor a teammate" Classes="title" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Skip" Classes="ghost" Command="{Binding SkipHonorCommand}"
+                            VerticalAlignment="Center" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding HonorCandidates}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HonorCandidateRow">
+                            <Button Classes="honor"
+                                    Command="{Binding $parent[UserControl].((vm:PostGameViewModel)DataContext).HonorCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True">
+                                        <Image Source="{Binding Champion.Icon}" />
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ChampionName}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding PlayerName}" FontSize="11" Classes="muted"
+                                                   IsVisible="{Binding PlayerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding HonorDoneText}" Foreground="{DynamicResource AccentBrush}"
+                   Margin="0,0,0,14"
+                   IsVisible="{Binding HonorDoneText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding FullGameNote}" FontSize="12" Classes="faint"
+                   IsVisible="{Binding FullGameNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <views:GameTabsView DataContext="{Binding Game}"
+                            IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </DockPanel>
+</UserControl>

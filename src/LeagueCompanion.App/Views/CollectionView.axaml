@@ -1,0 +1,523 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.CollectionView"
+             x:DataType="vm:CollectionViewModel">
+
+    <UserControl.Styles>
+        <!-- Segmented filters (ownership) -->
+        <Style Selector="ListBox.segments">
+            <Setter Property="Background" Value="{DynamicResource SurfaceDeepBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Padding" Value="3" />
+        </Style>
+        <Style Selector="ListBox.segments ListBoxItem">
+            <Setter Property="Padding" Value="14,5" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="ListBox.segments ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.segments ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#10FFFFFF" />
+        </Style>
+        <Style Selector="ListBox.segments ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent18}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Tabs: text with a gold underline -->
+        <Style Selector="ListBox.tabs ListBoxItem">
+            <Setter Property="Padding" Value="0,6,0,10" />
+            <Setter Property="Margin" Value="0,0,26,0" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource FaintBrush}" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="ListBox.tabs ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="BorderThickness" Value="0,0,0,2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.tabs ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSoftBrush}" />
+        </Style>
+        <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Item cards (skins, icons, wards, emotes) -->
+        <Style Selector="Button.item">
+            <Setter Property="Width" Value="132" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Padding" Value="8,8,8,10" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Button.item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_8_26_0_18}" />
+        </Style>
+        <Style Selector="Button.item.dimmed">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="Button.item.dimmed:pointerover">
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <Style Selector="Button.item.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Background" Value="{DynamicResource Accent10}" />
+        </Style>
+
+        <!-- Champion cards -->
+        <Style Selector="Button.champ">
+            <Setter Property="Width" Value="116" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Padding" Value="0,12,0,10" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Button.champ:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_8_26_0_18}" />
+        </Style>
+        <Style Selector="Button.champ.dimmed">
+            <Setter Property="Opacity" Value="0.42" />
+        </Style>
+        <Style Selector="Button.champ.dimmed:pointerover">
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
+
+        <!-- Skin strip -->
+        <Style Selector="ListBox.skins ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+        </Style>
+        <Style Selector="ListBox.skins ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+        </Style>
+        <Style Selector="ListBox.skins ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.skins ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.skins ListBoxItem Border.skinFrame">
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+        </Style>
+        <Style Selector="ListBox.skins ListBoxItem:pointerover Border.skinFrame">
+            <Setter Property="BorderBrush" Value="{DynamicResource DimBrush}" />
+        </Style>
+        <Style Selector="ListBox.skins ListBoxItem:selected Border.skinFrame">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_22_0_40}" />
+        </Style>
+        <Style Selector="ListBox.skins ListBoxItem:selected TextBlock.skinName">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- ============ Header + tabs, over the champion grid or an item grid ============ -->
+        <DockPanel IsVisible="{Binding !ShowingDetail}">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="COLLECTION" Classes="eyebrow" />
+                    <TextBlock Text="{Binding TabTitle}" Classes="display" FontSize="30" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsChampionsTab}">
+                        <TextBlock Text="{Binding CountText}" Classes="muted" />
+                        <TextBlock Text="·" Classes="faint"
+                                   IsVisible="{Binding MasteryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Text="{Binding MasteryText}" Classes="muted" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding CurrentGrid.CountText, FallbackValue=''}" Classes="muted"
+                               IsVisible="{Binding !IsChampionsTab}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="&#x2715;" Classes="ghost" FontSize="16" Padding="12,6"
+                        Command="{Binding CloseCommand}" VerticalAlignment="Top" ToolTip.Tip="Close" />
+            </Grid>
+
+            <Panel DockPanel.Dock="Top" Margin="0,0,0,16">
+                <Border Height="1" Background="{DynamicResource HairlineBrush}" VerticalAlignment="Bottom" />
+                <ListBox Classes="tabs" ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionFilter">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Panel>
+
+        <Panel>
+        <!-- ============ Grid of champions ============ -->
+        <DockPanel IsVisible="{Binding ShowingChampionGrid}">
+
+            <!-- Filters -->
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10" Margin="0,0,0,16">
+                <TextBox Text="{Binding SearchText}" Watermark="Search champions" CornerRadius="99" Padding="16,9"
+                         MaxWidth="320" HorizontalAlignment="Left" MinWidth="200" />
+                <ListBox Grid.Column="1" Classes="segments" ItemsSource="{Binding Ownerships}"
+                         SelectedItem="{Binding SelectedOwnership}" VerticalAlignment="Center">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionFilter">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <ComboBox Grid.Column="2" Width="150" ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole}"
+                          CornerRadius="99" VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RoleOption">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox Grid.Column="3" Width="170" ItemsSource="{Binding Sorts}" SelectedItem="{Binding SelectedSort}"
+                          CornerRadius="99" VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionFilter">
+                            <TextBlock Text="{Binding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </Grid>
+
+            <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="3" MinHeight="3" Margin="0,0,0,12"
+                         IsVisible="{Binding IsLoading}" />
+            <Border DockPanel.Dock="Top" Classes="errorBar" Margin="0,0,0,12"
+                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
+            </Border>
+
+            <ScrollViewer>
+                <ItemsControl ItemsSource="{Binding Champions}" Margin="0,0,8,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CollectionChampionTile">
+                            <Button Classes="champ" Classes.dimmed="{Binding IsDimmed}"
+                                    Command="{Binding $parent[UserControl].((vm:CollectionViewModel)DataContext).OpenChampionCommand}"
+                                    CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                                <StackPanel Spacing="4">
+                                    <Panel Width="80" Height="80" HorizontalAlignment="Center">
+                                        <Border CornerRadius="40" ClipToBounds="True" BorderThickness="2"
+                                                BorderBrush="{DynamicResource EdgeHoverBrush}" Background="#0AFFFFFF">
+                                            <Image Source="{Binding Icon.Image}" />
+                                        </Border>
+                                        <!-- Mastery level, on the rim -->
+                                        <Border Width="26" Height="26" CornerRadius="13" Background="{DynamicResource AccentFillBrush}"
+                                                BorderBrush="{DynamicResource SurfaceDeepBrush}" BorderThickness="2"
+                                                HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                IsVisible="{Binding HasMastery}" ToolTip.Tip="Mastery level">
+                                            <TextBlock Text="{Binding MasteryLevelText}" FontSize="11" FontWeight="Bold"
+                                                       Foreground="{DynamicResource OnAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <Border Classes="badge azure" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                Margin="0,-6,0,0" Background="{DynamicResource GlassBrush}" IsVisible="{Binding IsFreeOnly}">
+                                            <TextBlock Text="FREE" />
+                                        </Border>
+                                    </Panel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="13" HorizontalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" Margin="6,4,6,0" />
+                                    <TextBlock Text="{Binding StatusText}" FontSize="11" Classes="muted" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- ============ Item grid: skins, icons, wards, emotes ============ -->
+        <DockPanel IsVisible="{Binding ShowingItemGrid}">
+            <DockPanel x:DataType="vm:CollectionGridViewModel" DataContext="{Binding $parent[UserControl].((vm:CollectionViewModel)DataContext).CurrentGrid}">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10" Margin="0,0,0,16">
+                    <TextBox Text="{Binding SearchText}" Watermark="Search" CornerRadius="99" Padding="16,9"
+                             MaxWidth="320" MinWidth="200" HorizontalAlignment="Left" />
+                    <ListBox Grid.Column="1" Classes="segments" ItemsSource="{Binding Ownerships}"
+                             SelectedItem="{Binding SelectedOwnership}" VerticalAlignment="Center">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CollectionFilter">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <ComboBox Grid.Column="2" Width="160" ItemsSource="{Binding Sorts}" SelectedItem="{Binding SelectedSort}"
+                              CornerRadius="99" VerticalAlignment="Center">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CollectionFilter">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+
+                <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="3" MinHeight="3" Margin="0,0,0,12"
+                             IsVisible="{Binding IsLoading}" />
+                <Border DockPanel.Dock="Top" Classes="errorBar" Margin="0,0,0,12"
+                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
+                </Border>
+                <TextBlock DockPanel.Dock="Top" Margin="0,0,0,12" Foreground="{DynamicResource AccentBrush}"
+                           Text="{Binding $parent[UserControl].((vm:CollectionViewModel)DataContext).ItemMessage}"
+                           IsVisible="{Binding $parent[UserControl].((vm:CollectionViewModel)DataContext).ItemMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock DockPanel.Dock="Bottom" Text="{Binding CapText}" Classes="faint" FontSize="12" Margin="0,10,0,0"
+                           HorizontalAlignment="Center"
+                           IsVisible="{Binding CapText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,8,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CollectionItemTile">
+                                <Button Classes="item" Classes.dimmed="{Binding IsDimmed}" Classes.current="{Binding IsCurrent}"
+                                        Command="{Binding $parent[UserControl].((vm:CollectionViewModel)DataContext).ItemClickedCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
+                                    <StackPanel Spacing="6">
+                                        <Panel Width="114" Height="114">
+                                            <Border CornerRadius="{DynamicResource CardCornerRadius}" ClipToBounds="True" Background="#0AFFFFFF">
+                                                <Image Source="{Binding Image.Image}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <Border Classes="badge gold" Background="{DynamicResource GlassBrush}" Margin="0,6,0,0"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                    IsVisible="{Binding IsCurrent}">
+                                                <TextBlock Text="IN USE" />
+                                            </Border>
+                                        </Panel>
+                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextAlignment="Center"
+                                                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" FontSize="11" Classes="muted" HorizontalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" IsVisible="{Binding HasDetail}" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </DockPanel>
+        <!-- ============ Honor: level emblem, progress, rewards ============ -->
+        <ScrollViewer IsVisible="{Binding ShowingHonor}">
+            <StackPanel Spacing="14" MaxWidth="560" HorizontalAlignment="Center" Margin="0,8,0,0">
+                <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" IsVisible="{Binding IsHonorLoading}" />
+                <Border Classes="errorBar"
+                        IsVisible="{Binding HonorError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Text="{Binding HonorError}" Classes="error" />
+                </Border>
+
+                <Border Classes="card" Padding="32,30" IsVisible="{Binding HasHonor}">
+                    <StackPanel Spacing="18" HorizontalAlignment="Center">
+                        <!-- Emblem: a glowing gold ring around the level -->
+                        <Panel Width="168" Height="168" HorizontalAlignment="Center">
+                            <Ellipse Width="168" Height="168" Opacity="0.55">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush>
+                                        <GradientStop Offset="0" Color="{DynamicResource Accent40Color}" />
+                                        <GradientStop Offset="1" Color="{DynamicResource Accent0Color}" />
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                            </Ellipse>
+                            <Border Width="124" Height="124" CornerRadius="62" BorderThickness="3"
+                                    BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceDeepBrush}"
+                                    BoxShadow="{DynamicResource AccentGlow_0_30_0_30}">
+                                <StackPanel VerticalAlignment="Center" Spacing="0">
+                                    <TextBlock Text="LEVEL" Classes="eyebrow" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding HonorLevelText}" FontSize="54" FontWeight="{DynamicResource DisplayWeight}" FontFamily="{DynamicResource DisplayFont}"
+                                               Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"
+                                               Margin="0,-6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Panel>
+
+                        <StackPanel Spacing="6" HorizontalAlignment="Center">
+                            <TextBlock Text="HONOR" Classes="eyebrow" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding HonorBlurb}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                                       MaxWidth="400" />
+                        </StackPanel>
+
+                        <!-- Progress through the level -->
+                        <StackPanel Spacing="8" HorizontalAlignment="Center">
+                            <TextBlock Text="PROGRESS" Classes="label" HorizontalAlignment="Center" />
+                            <ItemsControl ItemsSource="{Binding HonorPips}" HorizontalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="8" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:HonorPip">
+                                        <Panel Width="56" Height="8">
+                                            <Border CornerRadius="4" Background="{DynamicResource HairlineBrush}" />
+                                            <Border CornerRadius="4" Background="{DynamicResource AccentFillBrush}"
+                                                    BoxShadow="{DynamicResource AccentGlow_0_10_0_40}" IsVisible="{Binding Filled}" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <Border Classes="badge" Background="{DynamicResource Crimson15}" HorizontalAlignment="Center"
+                                IsVisible="{Binding HonorLocked}">
+                            <TextBlock Text="REWARDS LOCKED" Foreground="{DynamicResource CrimsonBrush}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" IsVisible="{Binding HasHonor}">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="EARNING HONOR" Classes="label" />
+                        <TextBlock Classes="muted" TextWrapping="Wrap"
+                                   Text="Teammates honor you after games, and clean games without penalties move you up. You can honor a teammate from the post-game screen here in the app." />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        </Panel>
+        </DockPanel>
+
+        <!-- ============ Champion page: splash hero + skins ============ -->
+        <DockPanel IsVisible="{Binding ShowingDetail}">
+            <!-- Skins -->
+            <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,18,0,0">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="SKINS" Classes="label" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding SkinCountText}" Classes="muted" FontSize="12" />
+                </Grid>
+                    <ListBox Classes="skins" ItemsSource="{Binding ChampionSkins}" SelectedItem="{Binding SelectedSkin}"
+                             Padding="0,0,0,12" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SkinTile">
+                                <StackPanel Width="118" Spacing="6" ToolTip.Tip="{Binding Name}">
+                                    <Border Classes="skinFrame" Width="118" Height="118" CornerRadius="{DynamicResource CardCornerRadius}" BorderThickness="2">
+                                        <Border CornerRadius="{DynamicResource CardCornerRadius}" ClipToBounds="True" Background="#0AFFFFFF">
+                                            <Panel>
+                                                <Image Source="{Binding Tile.Image}" Stretch="UniformToFill" />
+                                                <!-- Not owned: darkened with a lock -->
+                                                <Border Background="{DynamicResource Ink65}" IsVisible="{Binding IsLocked}">
+                                                    <TextBlock Text="&#x1F512;" FontSize="18" Opacity="0.8"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <Border Classes="badge" Background="{DynamicResource Ink80}" Margin="0,0,0,6"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                                        IsVisible="{Binding HasChromas}">
+                                                    <TextBlock Text="{Binding ChromaText}" Foreground="{DynamicResource TextSoftBrush}" />
+                                                </Border>
+                                            </Panel>
+                                        </Border>
+                                    </Border>
+                                    <TextBlock Classes="skinName" Text="{Binding Name}" FontSize="11" FontWeight="SemiBold"
+                                               TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+            </StackPanel>
+
+            <!-- Hero: the selected skin's splash with the champion's name over a dark fade -->
+            <Border CornerRadius="{DynamicResource CardCornerRadius}" ClipToBounds="True" Background="{DynamicResource TileBrush}" MinHeight="260">
+                <Panel>
+                    <Image Source="{Binding Splash.Image}" Stretch="UniformToFill"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border>
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                                <GradientStop Offset="0" Color="{DynamicResource Ink20Color}" />
+                                <GradientStop Offset="0.5" Color="{DynamicResource Ink0Color}" />
+                                <GradientStop Offset="1" Color="{DynamicResource Ink95Color}" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Border>
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                <GradientStop Offset="0" Color="{DynamicResource Ink70Color}" />
+                                <GradientStop Offset="0.55" Color="{DynamicResource Ink0Color}" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+
+                    <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" VerticalAlignment="Top"
+                                 IsVisible="{Binding IsDetailLoading}" />
+
+                    <!-- Back and close, on glass -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Top" Margin="14">
+                        <Button Content="&#x2190; All champions" Command="{Binding BackCommand}"
+                                Background="{DynamicResource Ink60}" BorderBrush="#33FFFFFF" CornerRadius="99" />
+                        <Button Grid.Column="2" Content="&#x2715;" Command="{Binding CloseCommand}" ToolTip.Tip="Close"
+                                Background="{DynamicResource Ink60}" BorderBrush="#33FFFFFF" CornerRadius="99" Padding="12,6" />
+                    </Grid>
+
+                    <StackPanel VerticalAlignment="Bottom" Margin="28,0,28,24" Spacing="4">
+                        <TextBlock Text="{Binding ChampionTitle}" Classes="eyebrow" />
+                        <TextBlock Text="{Binding SelectedChampion.Name, FallbackValue=''}" FontSize="46" FontWeight="{DynamicResource DisplayWeight}" FontFamily="{DynamicResource DisplayFont}"
+                                   LetterSpacing="-1.2" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding SelectedSkin.Name, FallbackValue=''}" FontSize="16" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                            <Border Classes="badge jade" IsVisible="{Binding SelectedSkin.IsOwned, FallbackValue=False}">
+                                <TextBlock Text="OWNED" />
+                            </Border>
+                            <Border Classes="badge" Background="#26FFFFFF"
+                                    IsVisible="{Binding SelectedSkin.IsLocked, FallbackValue=False}">
+                                <TextBlock Text="NOT OWNED" Foreground="{DynamicResource TextSoftBrush}" />
+                            </Border>
+                            <TextBlock Text="{Binding SelectedChampion.StatusText, FallbackValue=''}" Classes="muted"
+                                       VerticalAlignment="Center" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Panel>
+            </Border>
+        </DockPanel>
+    </Panel>
+</UserControl>

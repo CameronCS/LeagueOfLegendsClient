@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.MatchmakingView"
+             xmlns:views="using:LeagueCompanion.App.Views"
+             x:DataType="vm:MatchmakingViewModel">
+
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="22">
+        <StackPanel Spacing="6">
+            <TextBlock Text="{Binding Title}" Classes="eyebrow" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding QueueName}" Classes="display" HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Sonar ripples and orbiting rings around the elapsed time -->
+        <Panel Width="280" Height="280" HorizontalAlignment="Center">
+            <Ellipse Classes="ripple" Margin="-40" Stroke="{DynamicResource Accent50}" StrokeThickness="1.5">
+                <Ellipse.RenderTransform>
+                    <ScaleTransform />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Classes="ripple2" Margin="-40" Stroke="{DynamicResource Energy40}" StrokeThickness="1">
+                <Ellipse.RenderTransform>
+                    <ScaleTransform />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse Classes="ripple3" Margin="-40" Stroke="{DynamicResource Accent30}" StrokeThickness="1">
+                <Ellipse.RenderTransform>
+                    <ScaleTransform />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse>
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop Offset="0" Color="{DynamicResource Accent13Color}" />
+                        <GradientStop Offset="0.7" Color="{DynamicResource Accent3Color}" />
+                        <GradientStop Offset="1" Color="{DynamicResource Accent0Color}" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+            <Ellipse Margin="20" Stroke="{DynamicResource HairlineBrush}" StrokeThickness="2" />
+            <Arc Margin="20" Classes="spin" StartAngle="0" SweepAngle="80" Stroke="{DynamicResource AccentBrush}"
+                 StrokeThickness="3" StrokeLineCap="Round">
+                <Arc.RenderTransform>
+                    <RotateTransform />
+                </Arc.RenderTransform>
+            </Arc>
+            <Ellipse Margin="44" Stroke="{DynamicResource Energy10}" StrokeThickness="1" />
+            <Arc Margin="44" Classes="spinSlow" StartAngle="180" SweepAngle="140" Stroke="{DynamicResource Energy60}"
+                 StrokeThickness="1.5" StrokeLineCap="Round">
+                <Arc.RenderTransform>
+                    <RotateTransform />
+                </Arc.RenderTransform>
+            </Arc>
+
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="{Binding ElapsedText}" FontSize="60" FontWeight="Light" LetterSpacing="-1.5"
+                           FontFamily="{DynamicResource DisplayFont}"
+                           HorizontalAlignment="Center" FontFeatures="tnum" />
+                <TextBlock Text="{Binding EstimatedText}" Classes="muted" FontSize="12" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Panel>
+
+        <Border Classes="badge" HorizontalAlignment="Center" Background="#22D29922" BorderBrush="#80D29922"
+                BorderThickness="1" Padding="12,4"
+                IsVisible="{Binding LowPriorityText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding LowPriorityText}" Foreground="#E3B341" FontSize="12" LetterSpacing="0" />
+        </Border>
+
+        <Panel IsVisible="{Binding IsAutopilotQueue}" HorizontalAlignment="Center">
+            <views:DraftPlanStrip DataContext="{Binding Plan}" />
+        </Panel>
+
+        <Button Content="Cancel search" Command="{Binding CancelCommand}" Classes="danger" Width="180" Height="44"
+                CornerRadius="99" HorizontalAlignment="Center" HorizontalContentAlignment="Center"
+                VerticalContentAlignment="Center" />
+        <TextBlock Text="{Binding ErrorMessage}" Classes="error" HorizontalAlignment="Center"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+</UserControl>

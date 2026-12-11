@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.DraftPlanStrip"
+             x:DataType="vm:DraftPlanViewModel">
+
+    <!-- Compact reminder of the autopilot's plan, shown while queueing and in champ select -->
+    <Border IsVisible="{Binding IsEnabled}" CornerRadius="99" Padding="6,5,14,5"
+            Background="{DynamicResource Accent8}" BorderBrush="{DynamicResource Accent35}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+            <Border Classes="badge gold" Padding="8,2">
+                <TextBlock Text="AUTOPILOT" />
+            </Border>
+
+            <!-- Ban, struck through -->
+            <Panel Width="26" Height="26" VerticalAlignment="Center" ToolTip.Tip="{Binding Ban.Name}"
+                   IsVisible="{Binding !Ban.IsEmpty}">
+                <Border CornerRadius="13" ClipToBounds="True" BorderBrush="{DynamicResource Crimson60}" BorderThickness="1.5">
+                    <Image Source="{Binding Ban.Champion.Icon, FallbackValue={x:Null}}" Opacity="0.6" />
+                </Border>
+                <Line StartPoint="3,23" EndPoint="23,3" Stroke="{DynamicResource Crimson85}" StrokeThickness="2" />
+            </Panel>
+
+            <!-- Picks in priority order -->
+            <ItemsControl ItemsSource="{Binding Picks}" VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="4" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlanSlotViewModel">
+                        <Border Width="26" Height="26" CornerRadius="13" ClipToBounds="True" IsVisible="{Binding !IsEmpty}"
+                                BorderBrush="{DynamicResource Accent60}" BorderThickness="1.5" ToolTip.Tip="{Binding Name}">
+                            <Image Source="{Binding Champion.Icon, FallbackValue={x:Null}}" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="{Binding LastAction}" FontSize="12" Foreground="{DynamicResource AccentBrush}"
+                       VerticalAlignment="Center" IsVisible="{Binding HasLastAction}" />
+        </StackPanel>
+    </Border>
+</UserControl>

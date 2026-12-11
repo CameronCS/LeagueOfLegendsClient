@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.LoadoutView"
+             x:DataType="vm:PlayerStatsRow">
+
+    <!-- Summoner spells, keystone + secondary tree, then the 7 item slots -->
+    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <StackPanel Spacing="2">
+            <Image Source="{Binding Spell1.Image}" Width="20" Height="20" ToolTip.Tip="{Binding Spell1.Name}" />
+            <Image Source="{Binding Spell2.Image}" Width="20" Height="20" ToolTip.Tip="{Binding Spell2.Name}" />
+        </StackPanel>
+        <StackPanel Spacing="2">
+            <Image Source="{Binding Keystone.Image}" Width="20" Height="20" ToolTip.Tip="{Binding Keystone.Name}" />
+            <Image Source="{Binding SubStyle.Image}" Width="16" Height="16" Margin="2" ToolTip.Tip="{Binding SubStyle.Name}" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Items}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:ItemSlot">
+                    <Border Width="26" Height="26" CornerRadius="6" ClipToBounds="True" ToolTip.Tip="{Binding Tip}"
+                            Background="#0DFFFFFF" BorderBrush="#1AFFFFFF" BorderThickness="1">
+                        <Image Source="{Binding Icon.Image}" />
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

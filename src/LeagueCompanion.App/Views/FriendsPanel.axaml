@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.FriendsPanel"
+             x:DataType="vm:FriendsViewModel">
+
+    <UserControl.Styles>
+        <!-- Friend rows are buttons (click to chat) drawn as soft rows that light up on hover. -->
+        <Style Selector="Button.friend">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="8,7" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontWeight" Value="Normal" />
+        </Style>
+        <Style Selector="Button.friend:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#10FFFFFF" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.invite">
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource Accent10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent40}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.invite:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent20}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="FriendTemplate" x:DataType="vm:FriendRow">
+            <!-- Click a friend to chat -->
+            <Button Classes="friend" ToolTip.Tip="Click to chat, right-click for more"
+                    Command="{Binding $parent[UserControl].((vm:FriendsViewModel)DataContext).OpenChatCommand}"
+                    CommandParameter="{Binding}">
+                <Button.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="View profile" Command="{Binding ViewProfile}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <!-- Avatar disc with the status dot on its rim -->
+                    <Panel Width="34" Height="34" VerticalAlignment="Center">
+                        <Border CornerRadius="17" Background="{DynamicResource SurfaceRaisedBrush}"
+                                BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" Padding="1">
+                            <Border CornerRadius="16" ClipToBounds="True">
+                                <Image Source="{Binding Icon.Image}" Stretch="UniformToFill" />
+                            </Border>
+                        </Border>
+                        <Ellipse Width="11" Height="11" Fill="{Binding Dot}" Stroke="{DynamicResource SurfaceDeepBrush}" StrokeThickness="2"
+                                 HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    </Panel>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13"
+                                       TextTrimming="CharacterEllipsis" />
+                            <Border Background="{DynamicResource CrimsonBrush}" CornerRadius="8" Padding="6,0" VerticalAlignment="Center"
+                                    IsVisible="{Binding HasUnread}">
+                                <TextBlock Text="{Binding UnreadText}" FontSize="10" FontWeight="Bold"
+                                           Foreground="White" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding StatusText}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="11" Classes="faint" FontStyle="Italic"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+
+                    <Button Grid.Column="2" Classes="invite" Content="INVITE" VerticalAlignment="Center"
+                            IsVisible="{Binding CanInvite}"
+                            Command="{Binding $parent[UserControl].((vm:FriendsViewModel)DataContext).InviteCommand}"
+                            CommandParameter="{Binding}" />
+                    <TextBlock Grid.Column="2" Text="Invited" FontSize="11" Classes="faint" VerticalAlignment="Center"
+                               IsVisible="{Binding IsInvited}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="2" Margin="0,0,0,12">
+            <TextBlock Text="SOCIAL" Classes="eyebrow" />
+            <TextBlock Text="Friends" Classes="title" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Classes="error"
+                   FontSize="12" Margin="0,8,0,0"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <ScrollViewer>
+            <StackPanel Spacing="4" Margin="-8,0,0,0">
+                <TextBlock Text="{Binding OnlineHeader}" Classes="label" Margin="8,0,0,4" />
+                <ItemsControl ItemsSource="{Binding OnlineFriends}" ItemTemplate="{StaticResource FriendTemplate}" />
+
+                <Expander IsExpanded="False" HorizontalAlignment="Stretch" Margin="8,8,0,0">
+                    <Expander.Header>
+                        <TextBlock Text="{Binding OfflineHeader}" Classes="label" />
+                    </Expander.Header>
+                    <ItemsControl ItemsSource="{Binding OfflineFriends}" ItemTemplate="{StaticResource FriendTemplate}"
+                                  Opacity="0.7" Margin="-8,0,0,0" />
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

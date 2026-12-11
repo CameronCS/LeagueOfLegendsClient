@@ -1,0 +1,188 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.RuneEditorView"
+             x:DataType="vm:RuneEditorViewModel">
+
+    <UserControl.Styles>
+        <!-- Runes: unpicked ones are dimmed, the picked one is full color with an accent ring -->
+        <Style Selector="Button.rune">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="Button.rune:pointerover">
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
+        <Style Selector="Button.rune.selected">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Accent10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Button.rune:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="1.4" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Margin" Value="0,10,0,2" />
+        </Style>
+        <Style Selector="ListBox.pages ListBoxItem">
+            <Setter Property="Padding" Value="8,6" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <!-- Icon sizes follow the official client: keystones biggest, shards smallest -->
+        <DataTemplate x:Key="KeystoneTemplate" x:DataType="vm:RuneChoice">
+            <Button Classes="rune" Classes.selected="{Binding IsSelected}" Command="{Binding Pick}" ToolTip.Tip="{Binding Tip}"
+                    IsEnabled="{Binding $parent[UserControl].((vm:RuneEditorViewModel)DataContext).CanEdit}">
+                <Image Source="{Binding Icon.Image}" Width="54" Height="54" />
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="RuneTemplate" x:DataType="vm:RuneChoice">
+            <Button Classes="rune" Classes.selected="{Binding IsSelected}" Command="{Binding Pick}" ToolTip.Tip="{Binding Tip}"
+                    IsEnabled="{Binding $parent[UserControl].((vm:RuneEditorViewModel)DataContext).CanEdit}">
+                <Image Source="{Binding Icon.Image}" Width="38" Height="38" />
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="ShardTemplate" x:DataType="vm:RuneChoice">
+            <Button Classes="rune" Classes.selected="{Binding IsSelected}" Command="{Binding Pick}" ToolTip.Tip="{Binding Tip}"
+                    IsEnabled="{Binding $parent[UserControl].((vm:RuneEditorViewModel)DataContext).CanEdit}">
+                <Image Source="{Binding Icon.Image}" Width="24" Height="24" />
+            </Button>
+        </DataTemplate>
+        <DataTemplate x:Key="TreeTemplate" x:DataType="vm:RuneChoice">
+            <Button Classes="rune" Classes.selected="{Binding IsSelected}" Command="{Binding Pick}" ToolTip.Tip="{Binding Name}"
+                    IsEnabled="{Binding $parent[UserControl].((vm:RuneEditorViewModel)DataContext).CanEdit}">
+                <Image Source="{Binding Icon.Image}" Width="30" Height="30" />
+            </Button>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="Row">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" />
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+            <StackPanel Spacing="4">
+                <TextBlock Text="LOADOUT" Classes="eyebrow" />
+                <TextBlock Text="Runes" Classes="display" FontSize="30" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="&#x2715;" Classes="ghost" FontSize="16" Padding="12,6"
+                    Command="{Binding CloseCommand}" VerticalAlignment="Top" ToolTip.Tip="Close" />
+        </Grid>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Foreground="#F85149" TextWrapping="Wrap"
+                   Margin="0,8,0,0"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Grid ColumnDefinitions="250,*" ColumnSpacing="20">
+            <!-- Pages -->
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                    <TextBlock Text="{Binding PageCountText}" Opacity="0.7" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Content="+ New page" Command="{Binding NewPageCommand}"
+                            IsEnabled="{Binding CanCreatePage}" />
+                </Grid>
+                <ListBox Classes="pages" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:RunePageRow">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <Panel Width="34" Height="34">
+                                    <Image Source="{Binding Keystone.Image}" />
+                                    <Image Source="{Binding SubTree.Image}" Width="16" Height="16"
+                                           HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                                </Panel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                                        <TextBlock Text="&#x2713;" Foreground="{DynamicResource JadeBrush}" IsVisible="{Binding IsCurrent}"
+                                                   ToolTip.Tip="Your current page" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.55"
+                                               IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- The page -->
+            <DockPanel Grid.Column="1" IsVisible="{Binding HasDraft}">
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                    <TextBox Text="{Binding DraftName}" IsEnabled="{Binding CanEdit}" MaxLength="50" FontSize="16" />
+                    <Button Grid.Column="1" Content="Save" Classes="accent" Command="{Binding SaveCommand}"
+                            IsVisible="{Binding CanEdit}" />
+                    <Button Grid.Column="2" Content="Undo changes" Command="{Binding RevertCommand}"
+                            IsVisible="{Binding IsDirty}" />
+                    <Button Grid.Column="3" Content="Use this page" Command="{Binding UseThisPageCommand}"
+                            IsVisible="{Binding !IsNewPage}" />
+                    <Button Grid.Column="4" Content="Delete" Command="{Binding DeletePageCommand}"
+                            IsVisible="{Binding SelectedPage.Page.IsDeletable, FallbackValue=False}" />
+                </Grid>
+                <StackPanel DockPanel.Dock="Top" Margin="0,6,0,0">
+                    <TextBlock Text="{Binding MissingText}" Foreground="#D29922" TextWrapping="Wrap" FontSize="12"
+                               IsVisible="{Binding MissingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource JadeBrush}" FontSize="12"
+                               IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <TextBlock Text="This is a preset page: make a new page to customize it." Opacity="0.6" FontSize="12"
+                               IsVisible="{Binding !CanEdit}" />
+                </StackPanel>
+
+                <ScrollViewer Margin="0,8,0,0">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+                        <!-- Primary tree -->
+                        <StackPanel>
+                            <TextBlock Classes="heading" Text="Primary" />
+                            <ItemsControl ItemsSource="{Binding PrimaryTrees}" ItemTemplate="{StaticResource TreeTemplate}"
+                                          ItemsPanel="{StaticResource Row}" />
+                            <TextBlock Classes="heading" Text="Keystone" />
+                            <ItemsControl ItemsSource="{Binding Keystones}" ItemTemplate="{StaticResource KeystoneTemplate}"
+                                          ItemsPanel="{StaticResource Row}" />
+                            <ItemsControl ItemsSource="{Binding PrimaryRows}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RuneRow">
+                                        <ItemsControl ItemsSource="{Binding Choices}" ItemTemplate="{StaticResource RuneTemplate}"
+                                                      ItemsPanel="{StaticResource Row}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <!-- Secondary tree and shards -->
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Classes="heading" Text="Secondary (pick two from different rows)" />
+                            <ItemsControl ItemsSource="{Binding SecondaryTrees}" ItemTemplate="{StaticResource TreeTemplate}"
+                                          ItemsPanel="{StaticResource Row}" />
+                            <ItemsControl ItemsSource="{Binding SecondaryRows}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RuneRow">
+                                        <ItemsControl ItemsSource="{Binding Choices}" ItemTemplate="{StaticResource RuneTemplate}"
+                                                      ItemsPanel="{StaticResource Row}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Classes="heading" Text="Shards" />
+                            <ItemsControl ItemsSource="{Binding ShardRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:RuneRow">
+                                        <ItemsControl ItemsSource="{Binding Choices}" ItemTemplate="{StaticResource ShardTemplate}"
+                                                      ItemsPanel="{StaticResource Row}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.ConversationView"
+             x:DataType="vm:ConversationViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Border.bubble">
+            <Setter Property="Padding" Value="11,7" />
+            <Setter Property="MaxWidth" Value="230" />
+            <Setter Property="CornerRadius" Value="12,12,12,4" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.bubble.mine">
+            <Setter Property="CornerRadius" Value="12,12,4,12" />
+            <Setter Property="Background" Value="{DynamicResource Accent15}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent35}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Spacing="4" Margin="0,10,0,0">
+            <TextBox Text="{Binding Draft}" Watermark="Message… (Enter to send)" MaxLength="500"
+                     TextWrapping="Wrap" AcceptsReturn="False" CornerRadius="99" Padding="14,8">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+            <TextBlock Text="{Binding ErrorMessage}" Classes="error" FontSize="12"
+                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+
+        <ScrollViewer x:Name="Scroller">
+            <ItemsControl ItemsSource="{Binding Messages}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ChatMessageRow">
+                        <Panel Margin="0,3">
+                            <!-- System notices: centered and quiet -->
+                            <TextBlock Text="{Binding Body}" FontSize="11" Classes="faint" FontStyle="Italic"
+                                       TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
+                                       Margin="0,4" IsVisible="{Binding IsSystem}" />
+
+                            <!-- Theirs on the left, yours on the right in gold -->
+                            <StackPanel IsVisible="{Binding IsNormal}" Spacing="3">
+                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsMine}">
+                                    <TextBlock Text="{Binding Sender}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AzureBrush}" />
+                                    <TextBlock Text="{Binding TimeText}" FontSize="10" Classes="faint" VerticalAlignment="Bottom" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right"
+                                            IsVisible="{Binding IsMine}">
+                                    <TextBlock Text="{Binding TimeText}" FontSize="10" Classes="faint" VerticalAlignment="Bottom" />
+                                    <TextBlock Text="You" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentBrush}" />
+                                </StackPanel>
+                                <Border Classes="bubble" Classes.mine="{Binding IsMine}">
+                                    <SelectableTextBlock Text="{Binding Body}" TextWrapping="Wrap" FontSize="13" />
+                                </Border>
+                            </StackPanel>
+                        </Panel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

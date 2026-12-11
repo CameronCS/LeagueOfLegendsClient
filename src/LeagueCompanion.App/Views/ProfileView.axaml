@@ -1,0 +1,263 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             xmlns:profile="using:LeagueCompanion.Core.Profile"
+             xmlns:views="using:LeagueCompanion.App.Views"
+             x:Class="LeagueCompanion.App.Views.ProfileView"
+             x:DataType="vm:ProfileViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="LetterSpacing" Value="-0.2" />
+        </Style>
+        <Style Selector="Border.result">
+            <Setter Property="Background" Value="{DynamicResource CrimsonBrush}" />
+        </Style>
+        <Style Selector="Border.result.win">
+            <Setter Property="Background" Value="{DynamicResource JadeBrush}" />
+        </Style>
+
+        <!-- Game rows are buttons (click for the scoreboard) drawn as cards tinted by result -->
+        <Style Selector="Button.game">
+            <Setter Property="Padding" Value="0,0,16,0" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Crimson15Color}" />
+                    <GradientStop Offset="0.4" Color="{DynamicResource SurfaceColor}" />
+                    <GradientStop Offset="1" Color="{DynamicResource SurfaceColor}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Button.game.win">
+            <Setter Property="Background">
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                    <GradientStop Offset="0" Color="{DynamicResource Jade15Color}" />
+                    <GradientStop Offset="0.4" Color="{DynamicResource SurfaceColor}" />
+                    <GradientStop Offset="1" Color="{DynamicResource SurfaceColor}" />
+                </LinearGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Button.game:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeStrongBrush}" />
+        </Style>
+
+        <Style Selector="Border.rank">
+            <Setter Property="Width" Value="250" />
+            <Setter Property="Margin" Value="0,0,12,12" />
+        </Style>
+        <Style Selector="Border.masteryCard">
+            <Setter Property="Width" Value="120" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Padding" Value="10,14" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- Header: icon, name, level -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" Margin="0,0,0,20">
+            <Panel Width="88" Height="88">
+                <Ellipse>
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Offset="0.6" Color="{DynamicResource Accent25Color}" />
+                            <GradientStop Offset="1" Color="{DynamicResource Accent0Color}" />
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Border Width="76" Height="76" CornerRadius="38" BorderThickness="2"
+                        BorderBrush="{DynamicResource AccentBrush}" Background="{DynamicResource SurfaceRaisedBrush}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Border CornerRadius="36" ClipToBounds="True" Margin="2">
+                        <Image Source="{Binding Icon}" Stretch="UniformToFill" />
+                    </Border>
+                </Border>
+            </Panel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                <TextBlock Text="SUMMONER PROFILE" Classes="eyebrow" />
+                <TextBlock Text="{Binding RiotId}" Classes="display" FontSize="30" TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding HasProfile}">
+                    <TextBlock Text="{Binding LevelText}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <ProgressBar Width="180" Height="6" MinHeight="6" Maximum="100" Value="{Binding XpPercent}"
+                                 VerticalAlignment="Center" ToolTip.Tip="Progress to the next level" />
+                    <Border Classes="badge" Background="#12FFFFFF" IsVisible="{Binding IsPrivate}">
+                        <TextBlock Text="PRIVATE" Foreground="{DynamicResource MutedBrush}" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+            <Button Grid.Column="2" Content="&#x2715;" Classes="ghost" FontSize="16" Padding="12,6"
+                    Command="{Binding CloseCommand}" VerticalAlignment="Top" ToolTip.Tip="Close" />
+        </Grid>
+
+        <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="3" MinHeight="3"
+                     IsVisible="{Binding IsLoading}" Margin="0,0,0,14" />
+        <Border DockPanel.Dock="Top" Classes="errorBar" Margin="0,0,0,12"
+                IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Text="{Binding ErrorMessage}" Classes="error" />
+        </Border>
+
+        <!-- Fills the rest: the profile body, or the scoreboard of a game opened from it -->
+        <Panel>
+        <views:GameDetailsView IsVisible="{Binding ShowingGame}" />
+
+        <ScrollViewer>
+            <ScrollViewer.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="HasProfile" />
+                    <Binding Path="ShowingProfile" />
+                </MultiBinding>
+            </ScrollViewer.IsVisible>
+            <StackPanel Spacing="26" Margin="0,0,14,0">
+                <!-- Ranked -->
+                <ItemsControl ItemsSource="{Binding Ranked}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="profile:RankedEntry">
+                            <Border Classes="card rank" Padding="0" ClipToBounds="True">
+                                <Grid ColumnDefinitions="3,*">
+                                    <Border Background="{DynamicResource AccentFillBrush}" />
+                                    <StackPanel Grid.Column="1" Spacing="3" Margin="16,14">
+                                        <TextBlock Text="{Binding QueueName}" Classes="label" />
+                                        <TextBlock Text="{Binding RankText}" FontSize="20" FontWeight="Bold" />
+                                        <TextBlock Text="{Binding RecordText}" FontSize="12" Classes="muted" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Champion mastery -->
+                <StackPanel Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock Classes="section" Text="Champion mastery" />
+                        <TextBlock Text="{Binding MasteryTotalText}" Classes="muted" VerticalAlignment="Bottom" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding Mastery}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:MasteryRow">
+                                <Border Classes="masteryCard">
+                                    <StackPanel Spacing="3">
+                                        <Border Width="64" Height="64" CornerRadius="32" ClipToBounds="True"
+                                                HorizontalAlignment="Center" Margin="0,0,0,6"
+                                                BorderBrush="{DynamicResource Accent40}" BorderThickness="2">
+                                            <Image Source="{Binding Champion.Icon}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Name}" HorizontalAlignment="Center" FontWeight="Bold"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding LevelText}" HorizontalAlignment="Center" FontSize="11"
+                                                   Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding PointsText}" HorizontalAlignment="Center" FontSize="11"
+                                                   Classes="muted" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- Recent games: queue filter, summary, then one clickable row per game -->
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <TextBlock Classes="section" Text="Recent games" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="2" Width="190" ItemsSource="{Binding QueueFilters}"
+                                  SelectedItem="{Binding SelectedQueueFilter}" />
+                    </Grid>
+
+                    <Border Classes="card" IsVisible="{Binding HasGames}">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="24">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SummaryRecordText}" FontWeight="Bold" FontSize="16" />
+                                <TextBlock Text="{Binding SummaryKdaText}" FontSize="12" Classes="muted" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Width="1" Background="{DynamicResource HairlineBrush}" />
+                            <TextBlock Grid.Column="2" Text="MOST PLAYED" Classes="label" VerticalAlignment="Center" />
+                            <ItemsControl Grid.Column="3" ItemsSource="{Binding TopChampions}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ChampionRecordRow">
+                                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,20,2">
+                                            <Border Width="34" Height="34" CornerRadius="17" ClipToBounds="True">
+                                                <Image Source="{Binding Champion.Icon}" />
+                                            </Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" />
+                                                <TextBlock Text="{Binding RecordText}" FontSize="11" Classes="muted" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="No recent games." Classes="muted" IsVisible="{Binding !HasGames}" />
+                    <ItemsControl ItemsSource="{Binding Games}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:GameRow">
+                                <Button Classes="game" Classes.win="{Binding Win}" Command="{Binding Open}"
+                                        ToolTip.Tip="Open the scoreboard">
+                                    <Grid ColumnDefinitions="4,Auto,110,Auto,*,Auto,Auto" ColumnSpacing="14">
+                                        <Border Classes="result" Classes.win="{Binding Win}" />
+                                        <Panel Grid.Column="1" Width="46" Height="46" Margin="0,9">
+                                            <Border CornerRadius="{DynamicResource CardCornerRadius}" ClipToBounds="True">
+                                                <Image Source="{Binding Player.Champion.Icon}" ToolTip.Tip="{Binding Player.ChampionName}" />
+                                            </Border>
+                                            <Border Background="#D0000000" CornerRadius="4" Padding="4,0" Margin="0,0,-4,-4"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                                <TextBlock Text="{Binding Player.ChampLevelText}" FontSize="10" FontWeight="Bold"
+                                                           Foreground="White" />
+                                            </Border>
+                                        </Panel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ResultText}" FontWeight="Bold" />
+                                            <TextBlock Text="{Binding Queue}" FontSize="12" Classes="muted"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <views:LoadoutView Grid.Column="3" DataContext="{Binding Player}" />
+                                        <StackPanel Grid.Column="4" VerticalAlignment="Center" Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding Player.KdaText}" FontWeight="Bold" FontSize="15" />
+                                            <TextBlock Text="{Binding Player.KdaRatioText}" FontSize="12" Classes="muted" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="5" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Player.CsText}" />
+                                            <TextBlock Text="{Binding DurationText}" FontSize="12" Classes="muted" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="6" Text="{Binding AgoText}" Classes="faint" FontSize="12" Width="64"
+                                                   TextAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        </Panel>
+    </DockPanel>
+</UserControl>
