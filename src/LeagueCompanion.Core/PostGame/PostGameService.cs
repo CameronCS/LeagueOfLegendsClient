@@ -119,9 +119,19 @@ public sealed class PostGameService : IDisposable
 
     public HonorState Honor { get; private set; }
 
+    /// <summary>Teammates still honorable.</summary>
     public IReadOnlyList<HonorEligiblePlayer> HonorCandidates { get; private set; } = [];
 
+    /// <summary>Opponents still honorable.</summary>
+    public IReadOnlyList<HonorEligiblePlayer> HonorOpponents { get; private set; } = [];
+
+    /// <summary>Honors I can still give; the vote only finishes at 0 (or on skip).</summary>
+    public int HonorVotesLeft { get; private set; }
+
+    /// <summary>The last player honored.</summary>
     public string? HonoredPuuid { get; private set; }
+
+    public IReadOnlyList<string> HonoredPuuids { get; private set; } = [];
 
     /// <summary>Raised on a background thread.</summary>
     public event Action? Changed;
@@ -158,8 +168,17 @@ public sealed class PostGameService : IDisposable
             _logger.LogInformation("Honored {Champion} in game {GameId}: OK", player.ChampionName, gameId);
             lock (_lock)
             {
-                Honor = HonorState.Honored;
                 HonoredPuuid = player.Puuid;
+                HonoredPuuids = [.. HonoredPuuids, player.Puuid ?? ""];
+                HonorCandidates = HonorCandidates.Where(p => p.Puuid != player.Puuid).ToList();
+                HonorOpponents = HonorOpponents.Where(p => p.Puuid != player.Puuid).ToList();
+                HonorVotesLeft = Math.Max(0, HonorVotesLeft - 1);
+                // Done when no honors are left (or nobody left to give them to); otherwise keep voting.
+                if (HonorVotesLeft == 0 || HonorCandidates.Count + HonorOpponents.Count == 0)
+                {
+                    HonorVotesLeft = 0;
+                    Honor = HonorState.Honored;
+                }
             }
 
             Changed?.Invoke();
@@ -369,6 +388,8 @@ public sealed class PostGameService : IDisposable
                 return;
             Honor = HonorState.None;
             HonorCandidates = [];
+            HonorOpponents = [];
+            HonorVotesLeft = 0;
         }
 
         Changed?.Invoke();
@@ -390,7 +411,10 @@ public sealed class PostGameService : IDisposable
             Ranked = null;
             Honor = HonorState.None;
             HonorCandidates = [];
+            HonorOpponents = [];
+            HonorVotesLeft = 0;
             HonoredPuuid = null;
+            HonoredPuuids = [];
             _fullGameRequestedFor = 0;
         }
 
@@ -405,15 +429,22 @@ public sealed class PostGameService : IDisposable
             while (!ct.IsCancellationRequested && _gameflow.Phase == GameflowPhase.PreEndOfGame && Honor == HonorState.None)
             {
                 var ballot = await _api.GetBallotAsync(ct);
-                if (ballot.IsSuccess && ballot.Value.EligibleAllies is { Count: > 0 } allies)
+                List<HonorEligiblePlayer> allies = ballot.IsSuccess ? ballot.Value.EligibleAllies ?? [] : [];
+                List<HonorEligiblePlayer> opponents = ballot.IsSuccess ? ballot.Value.EligibleOpponents ?? [] : [];
+                // No vote pool in the answer: assume the classic single honor.
+                var votes = ballot.IsSuccess ? ballot.Value.VotePool?.Votes ?? 1 : 0;
+                if (ballot.IsSuccess && allies.Count + opponents.Count > 0 && votes > 0)
                 {
                     lock (_lock)
                     {
                         HonorCandidates = allies;
+                        HonorOpponents = opponents;
+                        HonorVotesLeft = votes;
                         Honor = HonorState.Voting;
                     }
 
-                    _logger.LogInformation("Honor ballot: {Count} teammates to choose from", allies.Count);
+                    _logger.LogInformation("Honor ballot: {Allies} teammates and {Opponents} opponents, {Votes} honors to give",
+                        allies.Count, opponents.Count, votes);
                     Changed?.Invoke();
                     return;
                 }

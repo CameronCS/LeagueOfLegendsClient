@@ -64,6 +64,28 @@
         </Style>
     </UserControl.Styles>
 
+    <UserControl.Resources>
+        <DataTemplate x:Key="HonorCandidateTemplate" x:DataType="vm:HonorCandidateRow">
+            <Button Classes="honor"
+                    Command="{Binding $parent[UserControl].((vm:PostGameViewModel)DataContext).HonorCommand}"
+                    CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True">
+                        <Image Source="{Binding Champion.Icon}" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ChampionName}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding PlayerName}" FontSize="11" Classes="muted"
+                                   IsVisible="{Binding PlayerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Button>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="HonorWrapPanel">
+            <WrapPanel />
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
     <!-- Scrolls when the banner, honor vote and stats don't all fit a short window -->
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <DockPanel>
@@ -150,36 +172,17 @@
                 <Grid ColumnDefinitions="*,Auto">
                     <StackPanel>
                         <TextBlock Text="SPORTSMANSHIP" Classes="eyebrow" />
-                        <TextBlock Text="Honor a teammate" Classes="title" />
+                        <TextBlock Text="{Binding HonorHeading}" Classes="title" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="Skip" Classes="ghost" Command="{Binding SkipHonorCommand}"
                             VerticalAlignment="Center" />
                 </Grid>
-                <ItemsControl ItemsSource="{Binding HonorCandidates}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:HonorCandidateRow">
-                            <Button Classes="honor"
-                                    Command="{Binding $parent[UserControl].((vm:PostGameViewModel)DataContext).HonorCommand}"
-                                    CommandParameter="{Binding}">
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <Border Width="40" Height="40" CornerRadius="20" ClipToBounds="True">
-                                        <Image Source="{Binding Champion.Icon}" />
-                                    </Border>
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding ChampionName}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding PlayerName}" FontSize="11" Classes="muted"
-                                                   IsVisible="{Binding PlayerName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    </StackPanel>
-                                </StackPanel>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <TextBlock Text="YOUR TEAM" Classes="label" />
+                <ItemsControl ItemsSource="{Binding HonorCandidates}" ItemsPanel="{StaticResource HonorWrapPanel}"
+                              ItemTemplate="{StaticResource HonorCandidateTemplate}" />
+                <TextBlock Text="ENEMY TEAM" Classes="label" IsVisible="{Binding HasHonorOpponents}" />
+                <ItemsControl ItemsSource="{Binding HonorOpponents}" ItemsPanel="{StaticResource HonorWrapPanel}"
+                              ItemTemplate="{StaticResource HonorCandidateTemplate}" IsVisible="{Binding HasHonorOpponents}" />
             </StackPanel>
         </Border>
         <TextBlock DockPanel.Dock="Top" Text="{Binding HonorDoneText}" Foreground="{DynamicResource AccentBrush}"

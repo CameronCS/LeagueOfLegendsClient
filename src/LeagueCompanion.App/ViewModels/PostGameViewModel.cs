@@ -95,7 +95,31 @@ public sealed partial class PostGameViewModel : ScreenViewModel
     public partial IReadOnlyList<HonorCandidateRow> HonorCandidates { get; set; } = [];
 
     [ObservableProperty]
+    public partial IReadOnlyList<HonorCandidateRow> HonorOpponents { get; set; } = [];
+
+    [ObservableProperty]
+    public partial bool HasHonorOpponents { get; set; }
+
+    [ObservableProperty]
+    public partial int HonorVotesLeft { get; set; }
+
+    [ObservableProperty]
+    public partial string HonorHeading { get; set; } = "Honor a player";
+
+    [ObservableProperty]
     public partial string? HonorDoneText { get; set; }
+
+    // Every honor candidate seen this game, so the closing line can name who was honored.
+    private readonly Dictionary<string, HonorCandidateRow> _honorRows = [];
+
+    partial void OnHonorOpponentsChanged(IReadOnlyList<HonorCandidateRow> value) => HasHonorOpponents = value.Count > 0;
+
+    private HonorCandidateRow Row(HonorEligiblePlayer p)
+    {
+        var row = new HonorCandidateRow(p, _icons.Champion(p.ChampionId));
+        _honorRows[p.Puuid ?? ""] = row;
+        return row;
+    }
 
     // The game
 
@@ -163,10 +187,21 @@ public sealed partial class PostGameViewModel : ScreenViewModel
         }
 
         IsHonorVoting = _postGame.Honor == HonorState.Voting;
-        if (IsHonorVoting && HonorCandidates.Count != _postGame.HonorCandidates.Count)
-            HonorCandidates = _postGame.HonorCandidates.Select(p => new HonorCandidateRow(p, _icons.Champion(p.ChampionId))).ToList();
-        HonorDoneText = _postGame.Honor == HonorState.Honored
-            ? $"You honored {HonorCandidates.FirstOrDefault(c => c.Player.Puuid == _postGame.HonoredPuuid)?.ChampionName ?? "a teammate"}."
+        HonorVotesLeft = _postGame.HonorVotesLeft;
+        HonorHeading = HonorVotesLeft > 1 ? $"Honor players · {HonorVotesLeft} honors left" : "Honor a player";
+        if (IsHonorVoting)
+        {
+            if (HonorCandidates.Count != _postGame.HonorCandidates.Count)
+                HonorCandidates = _postGame.HonorCandidates.Select(Row).ToList();
+            if (HonorOpponents.Count != _postGame.HonorOpponents.Count)
+                HonorOpponents = _postGame.HonorOpponents.Select(Row).ToList();
+        }
+
+        var honoredNames = _postGame.HonoredPuuids
+            .Select(id => _honorRows.GetValueOrDefault(id)?.ChampionName ?? "a player")
+            .ToList();
+        HonorDoneText = _postGame.Honor == HonorState.Honored && honoredNames.Count > 0
+            ? $"You honored {string.Join(", ", honoredNames)}."
             : null;
 
         // Rebuild the tabs only when the game itself changes (end-of-game stats, then the full game).

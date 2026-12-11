@@ -196,6 +196,18 @@ public sealed record HonorBallot
     public long GameId { get; init; }
 
     public List<HonorEligiblePlayer>? EligibleAllies { get; init; }
+
+    /// <summary>The other team: honor can go to them too.</summary>
+    public List<HonorEligiblePlayer>? EligibleOpponents { get; init; }
+
+    /// <summary>How many honors I can still give. Null when the client doesn't say.</summary>
+    public HonorVotePool? VotePool { get; init; }
+}
+
+public sealed record HonorVotePool
+{
+    /// <summary>Honors left to give this game.</summary>
+    public int Votes { get; init; }
 }
 
 public sealed record HonorEligiblePlayer
