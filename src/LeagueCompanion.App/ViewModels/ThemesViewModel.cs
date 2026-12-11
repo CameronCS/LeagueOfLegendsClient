@@ -41,6 +41,7 @@ public sealed partial class ThemesViewModel : ViewModelBase
         AnimatedBackground = settings.Current.AnimatedBackground;
         SelectedSoundLevel = SoundLevels.First(o => o.Level == settings.Current.Sounds);
         SoundVolume = Math.Round(settings.Current.SoundVolume * 100);
+        UiScalePercent = ClampScale(settings.Current.UiScale <= 0 ? 100 : Math.Round(settings.Current.UiScale * 100));
         _loading = false;
 
         themes.Changed += theme =>
@@ -107,6 +108,34 @@ public sealed partial class ThemesViewModel : ViewModelBase
     public partial double SoundVolume { get; set; }
 
     public string VolumeText => $"{SoundVolume:0}%";
+
+    public const double MinScalePercent = 75;
+    public const double MaxScalePercent = 150;
+
+    private static double ClampScale(double percent) => Math.Clamp(Math.Round(percent / 5) * 5, MinScalePercent, MaxScalePercent);
+
+    /// <summary>The interface size, 75 to 150 (100 is normal).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UiScaleText), nameof(UiTransform))]
+    public partial double UiScalePercent { get; set; } = 100;
+
+    public string UiScaleText => $"{UiScalePercent:0}%";
+
+    /// <summary>What the window applies to its whole content.</summary>
+    public ScaleTransform UiTransform => new(UiScalePercent / 100, UiScalePercent / 100);
+
+    partial void OnUiScalePercentChanged(double value)
+    {
+        var scale = ClampScale(value) / 100;
+        if (!_loading && Math.Abs(scale - _settings.Current.UiScale) > 0.001)
+            _settings.Update(s => s with { UiScale = scale });
+    }
+
+    [RelayCommand]
+    private void ResetScale() => UiScalePercent = 100;
+
+    /// <summary>Ctrl and + or -: one step bigger or smaller.</summary>
+    public void StepScale(int direction) => UiScalePercent = ClampScale(UiScalePercent + direction * 5);
 
     partial void OnAnimatedBackgroundChanged(bool value)
     {

@@ -313,6 +313,9 @@
     </Window.DataTemplates>
 
     <Panel Margin="{Binding $parent[Window].OffScreenMargin}">
+    <!-- UI scale: everything is laid out at the scaled size, so a bigger scale simply leaves less room -->
+    <LayoutTransformControl LayoutTransform="{Binding Themes.UiTransform}">
+    <Panel>
         <!-- Ambient backdrop: two soft glows behind everything -->
         <Panel IsHitTestVisible="False" ClipToBounds="True">
             <Ellipse Width="1100" Height="800" HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -773,5 +776,7 @@
                 </Border>
             </Grid>
         </DockPanel>
+    </Panel>
+    </LayoutTransformControl>
     </Panel>
 </Window>

@@ -27,6 +27,9 @@ public sealed record AppSettings
     /// <summary>Animate the theme's background. Off shows a still frame.</summary>
     public bool AnimatedBackground { get; init; } = true;
 
+    /// <summary>How big the interface is drawn: 1 is normal, 0.75 to 1.5 are allowed.</summary>
+    public double UiScale { get; init; } = 1.0;
+
     /// <summary>Which interface sounds play.</summary>
     public SoundLevel Sounds { get; init; } = SoundLevel.Full;
 

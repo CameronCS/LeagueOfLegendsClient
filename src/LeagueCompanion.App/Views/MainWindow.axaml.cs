@@ -69,6 +69,27 @@ public partial class MainWindow : Window
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+
+        // Ctrl + / Ctrl - / Ctrl 0: UI scale, from anywhere.
+        if (!e.Handled && e.KeyModifiers.HasFlag(KeyModifiers.Control) && DataContext is MainWindowViewModel scaleVm)
+        {
+            switch (e.Key)
+            {
+                case Key.OemPlus or Key.Add:
+                    scaleVm.Themes.StepScale(1);
+                    e.Handled = true;
+                    return;
+                case Key.OemMinus or Key.Subtract:
+                    scaleVm.Themes.StepScale(-1);
+                    e.Handled = true;
+                    return;
+                case Key.D0 or Key.NumPad0:
+                    scaleVm.Themes.ResetScaleCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+            }
+        }
+
         if (!e.Handled && e.Key == Key.Escape && DataContext is MainWindowViewModel { IsSocialOpen: true } vm)
         {
             vm.IsSocialOpen = false;
