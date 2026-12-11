@@ -101,9 +101,14 @@
                                         </DataTemplate>
                                     </ComboBox.ItemTemplate>
                                 </ComboBox>
-                                <ToggleButton Grid.Column="1" Classes="chip" Content="Selected lane only"
-                                              IsChecked="{Binding Picker.LaneOnly}"
-                                              ToolTip.Tip="Only show champions that play the lane you're editing." />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                                    <ToggleButton Classes="chip" Content="Selected lane only"
+                                                  IsChecked="{Binding Picker.LaneOnly}"
+                                                  ToolTip.Tip="Only show champions that play the lane you're editing." />
+                                    <ToggleButton Classes="chip" Content="Show all champs"
+                                                  IsChecked="{Binding Picker.ShowAllChampions}"
+                                                  ToolTip.Tip="Offer every champion as a pick, including ones the app thinks you can't play (e.g. Game Pass). The client still decides in champ select." />
+                                </StackPanel>
                             </Grid>
                             <ScrollViewer>
                                 <Panel>

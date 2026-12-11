@@ -155,6 +155,12 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool LaneOnly { get; set; }
 
+    /// <summary>Offer every champion as a pick, not just owned or free ones (a stopgap while Game Pass isn't detected).</summary>
+    [ObservableProperty]
+    public partial bool ShowAllChampions { get; set; }
+
+    partial void OnShowAllChampionsChanged(bool value) => Filter();
+
     public string RoleHint => _selectedRole.Role is { } role
         ? $"Used when you're assigned {Positions.DisplayName(role)}."
         : "";
@@ -302,7 +308,7 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
             .ToList();
 
         BanChoices = matches;
-        PickChoices = matches.Where(t => t.Info.IsAvailable).ToList();
+        PickChoices = ShowAllChampions ? matches : matches.Where(t => t.Info.IsAvailable).ToList();
     }
 
     private void Save()

@@ -88,12 +88,24 @@ public sealed class CollectionService(
         var owned = ownedTask.Result;
         if (!owned.IsSuccess)
             logger.LogWarning("Collection: couldn't load owned champions: {Error}", owned.Error);
+        if (owned.IsSuccess)
+            LogOwnershipShapes(owned.Value);
         var mastery = masteryTask.Result;
         if (!mastery.IsSuccess)
             logger.LogWarning("Collection: couldn't load mastery: {Error}", mastery.Error);
 
         return LcuResult<IReadOnlyList<CollectionChampion>>.Success(
             Build(gameData.Champions, owned.IsSuccess ? owned.Value : null, mastery.IsSuccess ? mastery.Value : null));
+    }
+
+    // Game Pass isn't confirmed against a live client: log which ownership shapes exist (and how many champions
+    // have each), plus the extra fields, so the real flag can be found in the log.
+    private void LogOwnershipShapes(IReadOnlyList<OwnedChampion> owned)
+    {
+        var shapes = owned.GroupBy(o => (o.Ownership?.Owned, o.Ownership?.XboxGPReward, o.FreeToPlay,
+                Extra: string.Join(",", o.Ownership?.AdditionalData?.Select(kv => $"{kv.Key}={kv.Value}") ?? [])))
+            .Select(g => $"owned={g.Key.Owned} xboxGP={g.Key.XboxGPReward} f2p={g.Key.FreeToPlay} [{g.Key.Extra}] x{g.Count()}");
+        logger.LogInformation("Collection: ownership shapes:\n{Shapes}", string.Join("\n", shapes));
     }
 
     public async Task<LcuResult<ChampionCollectionDetails>> LoadDetailsAsync(int championId, CancellationToken ct = default)

@@ -34,6 +34,10 @@ public sealed record ChampionOwnership
 
     /// <summary>Unlocked by Xbox Game Pass: playable, but not owned. (Field name from the client's ownership block; unverified live.)</summary>
     public bool XboxGPReward { get; init; }
+
+    /// <summary>Anything else the client sends about ownership (rental, loyalty...); logged to see how Game Pass shows up.</summary>
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? AdditionalData { get; init; }
 }
 
 /// <summary>One entry of <c>/lol-game-data/assets/v1/summoner-spells.json</c>.</summary>
