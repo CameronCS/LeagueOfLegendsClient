@@ -130,6 +130,9 @@ public sealed class LcuClient : ILcuConnection
             onChange(value);
     }
 
+    /// <summary>The client's install folder (where its lockfile lives), for reading its files on disk.</summary>
+    internal string? InstallDirectory => Path.GetDirectoryName(_options.LockfilePath);
+
     internal Task<LcuResult<T>> GetAsync<T>(string path, CancellationToken ct = default) =>
         SendCoreAsync(HttpMethod.Get, path, body: null, ReadJsonAsync<T>, ct);
 
@@ -137,6 +140,10 @@ public sealed class LcuClient : ILcuConnection
         SendCoreAsync(HttpMethod.Get, path, body: null,
             static async (response, token) => LcuResult<byte[]>.Success(await response.Content.ReadAsByteArrayAsync(token)),
             ct);
+
+    /// <summary>Like <see cref="SendAsync"/>, for calls whose reply matters (e.g. what a craft gave).</summary>
+    internal Task<LcuResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct = default) =>
+        SendCoreAsync(method, path, body, ReadJsonAsync<T>, ct);
 
     internal async Task<LcuResult> SendAsync(
         HttpMethod method, string path, object? body = null, CancellationToken ct = default)

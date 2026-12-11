@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using LeagueCompanion.App.ViewModels;
 
@@ -35,4 +36,13 @@ public partial class ConversationView : UserControl
 
     // After layout, so the new message has a size to scroll to.
     private void ScrollToLatest() => Dispatcher.UIThread.Post(() => Scroller.ScrollToEnd(), DispatcherPriority.Background);
+
+    // The "Latest" pill shows while you're scrolled up reading older messages.
+    private void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
+    {
+        var fromBottom = Scroller.Extent.Height - Scroller.Viewport.Height - Scroller.Offset.Y;
+        LatestButton.IsVisible = fromBottom > 40;
+    }
+
+    private void OnLatestClick(object? sender, RoutedEventArgs e) => Scroller.ScrollToEnd();
 }

@@ -6,7 +6,7 @@
         xmlns:fx="using:LeagueCompanion.App.Effects"
         x:Class="LeagueCompanion.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/app.ico"
         Title="League Companion"
         Width="1280" Height="780" MinWidth="900" MinHeight="560"
         ExtendClientAreaToDecorationsHint="True"
@@ -184,7 +184,7 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Border.drawer">
-            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
             <Setter Property="BorderThickness" Value="1,0,0,0" />
             <Setter Property="BoxShadow" Value="-24 0 60 0 #80000000" />
@@ -227,7 +227,7 @@
 
         <!-- Floating party chat panel -->
         <Style Selector="Border.chatPanel">
-            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
@@ -384,6 +384,13 @@
                             <StackPanel Spacing="5">
                                 <Path Data="M1.5,1.5 H6.5 V6.5 H1.5 Z M9.5,1.5 H14.5 V6.5 H9.5 Z M1.5,9.5 H6.5 V14.5 H1.5 Z M9.5,9.5 H14.5 V14.5 H9.5 Z" />
                                 <TextBlock Text="COLLECTION" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="rail" Classes.active="{Binding Loot.IsOpen}" Command="{Binding OpenLootCommand}"
+                                ToolTip.Tip="Hextech crafting: chests, shards and essence">
+                            <StackPanel Spacing="5">
+                                <Path Data="M2,6 H14 V14 H2 Z M1.5,6 L3,2.5 H13 L14.5,6 M8,6 V14 M6.5,9 H9.5" />
+                                <TextBlock Text="LOOT" />
                             </StackPanel>
                         </Button>
                         <Button Classes="rail" Classes.active="{Binding RuneEditor.IsOpen}" Command="{Binding OpenRunesCommand}"
@@ -563,6 +570,13 @@
                 <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Collection.IsOpen}" fx:Reveal.OnShow="True">
                     <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1200">
                         <views:CollectionView DataContext="{Binding Collection}" />
+                    </Border>
+                </Border>
+
+                <!-- Loot: Hextech crafting, under the ready check -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Loot.IsOpen}" fx:Reveal.OnShow="True">
+                    <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1200">
+                        <views:LootView DataContext="{Binding Loot}" />
                     </Border>
                 </Border>
 

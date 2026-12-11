@@ -55,13 +55,19 @@ public sealed partial class MatchmakingViewModel : ScreenViewModel
         QueueName = search?.Queue.Name ?? "";
         IsAutopilotQueue = search is not null && DraftAutopilot.IsDraftQueue(search.Queue.Id);
         EstimatedText = search is { EstimatedWait.TotalSeconds: > 0 } ? $"Estimated {Format(search.EstimatedWait)}" : null;
-        LowPriorityText = search?.LowPriorityRemaining is { } penalty
-            ? $"Low priority queue: {Format(penalty)} left before searching"
-            : null;
         UpdateElapsed();
     }
 
-    private void UpdateElapsed() => ElapsedText = Format(_matchmaking.Elapsed);
+    private void UpdateElapsed()
+    {
+        ElapsedText = Format(_matchmaking.Elapsed);
+
+        // Leaver penalty: the search waits this long before it really starts.
+        var left = _matchmaking.Search?.LowPriorityUntil is { } until ? until - DateTimeOffset.UtcNow : TimeSpan.Zero;
+        LowPriorityText = left > TimeSpan.Zero
+            ? $"Leaver penalty: the search starts in {Format(left + TimeSpan.FromSeconds(0.99))}"
+            : null;
+    }
 
     private static string Format(TimeSpan time) =>
         time.TotalHours >= 1 ? time.ToString(@"h\:mm\:ss") : time.ToString(@"m\:ss");

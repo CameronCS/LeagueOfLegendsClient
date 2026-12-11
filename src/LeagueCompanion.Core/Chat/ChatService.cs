@@ -130,6 +130,38 @@ public sealed class ChatService : IDisposable
             _ = LoadHistoryAsync(room.Id);
     }
 
+    private readonly Dictionary<string, DateTimeOffset> _joinAttempts = [];
+    private static readonly TimeSpan JoinRetry = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Joins a group room (the party's) if it isn't in the list yet, so its chat shows straight away instead
+    /// of only after someone talks. Cheap to call often: it tries at most every few seconds per room.
+    /// </summary>
+    public async Task EnsureJoinedAsync(LeagueCompanion.Core.Lobby.RoomJoin room)
+    {
+        lock (_lock)
+        {
+            if (_conversations.ContainsKey(room.Id))
+                return;
+            var now = DateTimeOffset.UtcNow;
+            if (_joinAttempts.TryGetValue(room.Id, out var last) && now - last < JoinRetry)
+                return;
+            _joinAttempts[room.Id] = now;
+        }
+
+        var result = await _api.JoinRoomAsync(room.Id, room.Type, room.Password, room.Jwt);
+        if (result.IsSuccess)
+        {
+            _logger.LogInformation("Joined the party chat room");
+            // The Create event usually follows; refresh anyway in case it doesn't.
+            await RefreshAsync();
+        }
+        else
+        {
+            _logger.LogWarning("Couldn't join the party chat room: {Error}", result.Error);
+        }
+    }
+
     /// <summary>Opens a conversation: loads its history and marks it read.</summary>
     public async Task OpenAsync(string id)
     {

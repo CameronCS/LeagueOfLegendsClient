@@ -1,3 +1,4 @@
+using LeagueCompanion.Core.Matchmaking;
 using LeagueCompanion.Core.Summoner;
 using LeagueCompanion.Lcu;
 using LeagueCompanion.Lcu.Endpoints;
@@ -222,7 +223,8 @@ public sealed class LobbyService : IDisposable
             BotPosition: m.BotPosition,
             BotUuid: m.IsBot ? m.BotUuid : null,
             BotInternalName: m.IsBot ? m.SummonerInternalName : null,
-            BotId: m.IsBot ? m.BotId : null);
+            BotId: m.IsBot ? m.BotId : null,
+            SummonerId: m.SummonerId);
 
         var members = (dto.Members ?? [])
             .Where(m => m.Puuid is not null)
@@ -253,7 +255,39 @@ public sealed class LobbyService : IDisposable
             Members: members,
             LocalMember: members.FirstOrDefault(m => m.IsLocal),
             Custom: custom,
-            MaxPartySize: config is { MaxLobbySize: > 0 } ? config.MaxLobbySize : 5);
+            MaxPartySize: config is { MaxLobbySize: > 0 } ? config.MaxLobbySize : 5,
+            Blocks: [.. (dto.Restrictions ?? []).Select(r => ToBlock(r, blocks: true)),
+                .. (dto.Warnings ?? []).Select(r => ToBlock(r, blocks: false))],
+            ChatRoom: ChatRoomOf(dto));
+    }
+
+    /// <summary>"{chat id}@lol-pre-game.eu1.pvp.net", the id the chat service lists the party room under.</summary>
+    internal static RoomJoin? ChatRoomOf(LobbyDto dto)
+    {
+        var name = string.IsNullOrEmpty(dto.MultiUserChatId) ? dto.MucJwtDto?.ChannelClaim : dto.MultiUserChatId;
+        var region = dto.MucJwtDto?.TargetRegion;
+        if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(region))
+            return null;
+        var domain = string.IsNullOrEmpty(dto.MucJwtDto?.Domain) ? "lol-pre-game" : dto.MucJwtDto!.Domain;
+        return new RoomJoin($"{name}@{domain}.{region}.pvp.net", "customGame", dto.MultiUserChatPassword, dto.MucJwtDto);
+    }
+
+    private static QueueBlock ToBlock(LobbyRestriction restriction, bool blocks)
+    {
+        var args = (restriction.RestrictionArgs ?? []).ToDictionary(
+            a => a.Key,
+            a => a.Value.ValueKind == System.Text.Json.JsonValueKind.String ? a.Value.GetString() ?? "" : a.Value.GetRawText());
+
+        // Timed ones: an epoch timestamp (milliseconds; seconds on older clients), or a "remainingMillis" argument.
+        DateTimeOffset? until = restriction.ExpiredTimestamp switch
+        {
+            > 100_000_000_000 => DateTimeOffset.FromUnixTimeMilliseconds(restriction.ExpiredTimestamp),
+            > 0 => DateTimeOffset.FromUnixTimeSeconds(restriction.ExpiredTimestamp),
+            _ => args.TryGetValue("remainingMillis", out var ms) && double.TryParse(ms, CultureInfo.InvariantCulture, out var left) && left > 0
+                ? DateTimeOffset.UtcNow.AddMilliseconds(left)
+                : null,
+        };
+        return QueueBlocks.FromRestriction(restriction.RestrictionCode, restriction.Puuids ?? [], args, until, blocks);
     }
 
     private void OnConnectionStateChanged(LcuConnectionState state)

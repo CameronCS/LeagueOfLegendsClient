@@ -1,0 +1,1127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.LootView"
+             x:DataType="vm:LootViewModel">
+    <UserControl.Styles>
+        <!-- Wallet chips in the header -->
+        <Style Selector="Border.wallet">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource Surface50}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.wallet TextBlock.amount">
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.wallet TextBlock.unit">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="Ellipse.gem">
+            <Setter Property="Width" Value="10" />
+            <Setter Property="Height" Value="10" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Category tabs -->
+        <Style Selector="ListBox.lootTabs">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.lootTabs ListBoxItem">
+            <Setter Property="Padding" Value="14,7" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="ListBox.lootTabs ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Accent15}" />
+        </Style>
+        <Style Selector="ListBox.lootTabs ListBoxItem:selected">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Loot tiles: the edge colour is the rarity -->
+        <Style Selector="Button.lootTile">
+            <Setter Property="Width" Value="128" />
+            <Setter Property="Height" Value="168" />
+            <Setter Property="Margin" Value="0,0,12,12" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.lootTile:pointerover">
+            <Setter Property="RenderTransform" Value="translateY(-3px)" />
+        </Style>
+        <Style Selector="Button.lootTile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
+        </Style>
+        <Style Selector="Button.lootTile.epic /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Azure60}" />
+        </Style>
+        <Style Selector="Button.lootTile.legendary /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Crimson60}" />
+        </Style>
+        <Style Selector="Button.lootTile.mythic /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource Energy70}" />
+        </Style>
+        <Style Selector="Button.lootTile.selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_14_0_25}" />
+        </Style>
+        <Style Selector="Border.countBadge">
+            <Setter Property="Padding" Value="7,2" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource Ink80}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="6" />
+        </Style>
+        <Style Selector="Border.newBadge">
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="6" />
+        </Style>
+
+        <!-- Section headers -->
+        <Style Selector="Button.sectionHeader">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="2,6" />
+            <Setter Property="Margin" Value="0,0,12,10" />
+        </Style>
+        <Style Selector="Button.sectionHeader:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.sectionHeader:pointerover TextBlock.sectionTitle">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="TextBlock.sectionTitle">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="{DynamicResource EyebrowWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource EyebrowTracking}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.sectionCount">
+            <Setter Property="Padding" Value="7,1" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource Accent13}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.groupToggle">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="CornerRadius" Value="99" />
+        </Style>
+
+        <!-- Reroll mode: picked tiles glow, ones that can't go in fade -->
+        <Style Selector="Button.lootTile.picked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_18_0_40}" />
+        </Style>
+        <Style Selector="Button.lootTile.dimmed">
+            <Setter Property="Opacity" Value="0.3" />
+        </Style>
+        <Style Selector="Border.pickBadge">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="6" />
+        </Style>
+        <Style Selector="Border.traySlot">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Surface30}" />
+        </Style>
+        <Style Selector="Border.traySlot.filled">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent50}" />
+            <Setter Property="Background" Value="{DynamicResource Accent8}" />
+        </Style>
+
+        <!-- Detail panel -->
+        <Style Selector="Border.lootDetail">
+            <Setter Property="Background" Value="{DynamicResource CardSheenBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Button.craft">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="Button.craft.confirming /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Crimson20}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Crimson60}" />
+        </Style>
+        <Style Selector="Border.gained">
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Background" Value="{DynamicResource Jade10}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Jade50}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Animations>
+                <Animation Duration="0:0:0.4" Easing="BackEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.9" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.9" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <!-- ============ Opening animation ============ -->
+        <Style Selector="Border.revealScrim">
+            <Setter Property="Background" Value="{DynamicResource Ink95}" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+        </Style>
+        <Style Selector="Button.revealHit">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.revealHit:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.revealHit:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="TextBlock.revealTitle">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+        <Style Selector="TextBlock.revealHeadline">
+            <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+            <Setter Property="FontWeight" Value="{DynamicResource DisplayWeight}" />
+            <Setter Property="LetterSpacing" Value="{DynamicResource DisplayTracking}" />
+            <Setter Property="FontSize" Value="34" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+
+        <!-- Reroll merge: three shards fan out, wobble, then fly together and vanish into a flash -->
+        <Style Selector="Border.mergeShard">
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Azure60}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AzureGlow_0_24_0_25}" />
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Border.mergeShard.left">
+            <Style.Animations>
+                <Animation Duration="0:0:1.9" Easing="SineEaseInOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="40" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.5" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="16%">
+                        <Setter Property="TranslateTransform.X" Value="-170" />
+                        <Setter Property="TranslateTransform.Y" Value="10" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                        <Setter Property="RotateTransform.Angle" Value="-12" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="34%">
+                        <Setter Property="TranslateTransform.X" Value="-170" />
+                        <Setter Property="TranslateTransform.Y" Value="4" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                        <Setter Property="RotateTransform.Angle" Value="-7.2" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="46%">
+                        <Setter Property="TranslateTransform.X" Value="-170" />
+                        <Setter Property="TranslateTransform.Y" Value="10" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.02" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.02" />
+                        <Setter Property="RotateTransform.Angle" Value="-15.6" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="58%">
+                        <Setter Property="TranslateTransform.X" Value="-170" />
+                        <Setter Property="TranslateTransform.Y" Value="6" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.03" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.03" />
+                        <Setter Property="RotateTransform.Angle" Value="-6.0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="70%">
+                        <Setter Property="TranslateTransform.X" Value="-128" />
+                        <Setter Property="TranslateTransform.Y" Value="10" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.04" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.04" />
+                        <Setter Property="RotateTransform.Angle" Value="-16.8" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="86%">
+                        <Setter Property="TranslateTransform.X" Value="-34" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.8" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.8" />
+                        <Setter Property="RotateTransform.Angle" Value="-3.6" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.3" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.3" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.mergeShard.middle">
+            <Style.Animations>
+                <Animation Duration="0:0:1.9" Easing="SineEaseInOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="40" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.5" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="16%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="-18" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="34%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="-24" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                        <Setter Property="RotateTransform.Angle" Value="0.0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="46%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="-18" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.02" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.02" />
+                        <Setter Property="RotateTransform.Angle" Value="0.0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="58%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="-22" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.03" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.03" />
+                        <Setter Property="RotateTransform.Angle" Value="0.0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="70%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="-18" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.04" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.04" />
+                        <Setter Property="RotateTransform.Angle" Value="0.0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="86%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.8" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.8" />
+                        <Setter Property="RotateTransform.Angle" Value="0.0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.3" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.3" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.mergeShard.right">
+            <Style.Animations>
+                <Animation Duration="0:0:1.9" Easing="SineEaseInOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="40" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.5" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="16%">
+                        <Setter Property="TranslateTransform.X" Value="170" />
+                        <Setter Property="TranslateTransform.Y" Value="10" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                        <Setter Property="RotateTransform.Angle" Value="12" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="34%">
+                        <Setter Property="TranslateTransform.X" Value="170" />
+                        <Setter Property="TranslateTransform.Y" Value="4" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                        <Setter Property="RotateTransform.Angle" Value="7.2" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="46%">
+                        <Setter Property="TranslateTransform.X" Value="170" />
+                        <Setter Property="TranslateTransform.Y" Value="10" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.02" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.02" />
+                        <Setter Property="RotateTransform.Angle" Value="15.6" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="58%">
+                        <Setter Property="TranslateTransform.X" Value="170" />
+                        <Setter Property="TranslateTransform.Y" Value="6" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.03" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.03" />
+                        <Setter Property="RotateTransform.Angle" Value="6.0" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="70%">
+                        <Setter Property="TranslateTransform.X" Value="128" />
+                        <Setter Property="TranslateTransform.Y" Value="10" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.04" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.04" />
+                        <Setter Property="RotateTransform.Angle" Value="16.8" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="86%">
+                        <Setter Property="TranslateTransform.X" Value="34" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.8" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.8" />
+                        <Setter Property="RotateTransform.Angle" Value="3.6" />
+                        <Setter Property="Opacity" Value="1" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.3" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.3" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                        <Setter Property="Opacity" Value="0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Ellipse.mergeFlash">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="#FFFFFFFF" />
+                    <GradientStop Offset="0.4" Color="{DynamicResource Azure60Color}" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </RadialGradientBrush>
+            </Setter>
+            <Style.Animations>
+                <Animation Duration="0:0:1.9" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.2" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.2" />
+                    </KeyFrame>
+                    <KeyFrame Cue="70%">
+                        <Setter Property="Opacity" Value="0.2" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.5" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.6" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.6" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <!-- Charge: a pulsing glow, the box shaking harder as it builds -->
+        <Style Selector="Ellipse.chargeGlow">
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Accent50Color}" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Ellipse.chargeGlow.on">
+            <Style.Animations>
+                <Animation Duration="0:0:0.65" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0.45" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.85" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.85" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1.15" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1.15" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.chargeBox.on">
+            <Style.Animations>
+                <Animation Duration="0:0:1.3" FillMode="Forward">
+                    <KeyFrame Cue="0%"><Setter Property="ScaleTransform.ScaleX" Value="0.7" />
+<Setter Property="ScaleTransform.ScaleY" Value="0.7" />
+<Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="18%"><Setter Property="ScaleTransform.ScaleX" Value="1" />
+<Setter Property="ScaleTransform.ScaleY" Value="1" />
+<Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="35%"><Setter Property="ScaleTransform.ScaleX" Value="1" />
+<Setter Property="ScaleTransform.ScaleY" Value="1" />
+<Setter Property="RotateTransform.Angle" Value="-3" /></KeyFrame>
+                    <KeyFrame Cue="45%"><Setter Property="ScaleTransform.ScaleX" Value="1.02" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.02" />
+<Setter Property="RotateTransform.Angle" Value="3" /></KeyFrame>
+                    <KeyFrame Cue="55%"><Setter Property="ScaleTransform.ScaleX" Value="1.03" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.03" />
+<Setter Property="RotateTransform.Angle" Value="-5" /></KeyFrame>
+                    <KeyFrame Cue="63%"><Setter Property="ScaleTransform.ScaleX" Value="1.05" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.05" />
+<Setter Property="RotateTransform.Angle" Value="5" /></KeyFrame>
+                    <KeyFrame Cue="71%"><Setter Property="ScaleTransform.ScaleX" Value="1.06" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.06" />
+<Setter Property="RotateTransform.Angle" Value="-7" /></KeyFrame>
+                    <KeyFrame Cue="78%"><Setter Property="ScaleTransform.ScaleX" Value="1.08" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.08" />
+<Setter Property="RotateTransform.Angle" Value="7" /></KeyFrame>
+                    <KeyFrame Cue="85%"><Setter Property="ScaleTransform.ScaleX" Value="1.1" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.1" />
+<Setter Property="RotateTransform.Angle" Value="-8" /></KeyFrame>
+                    <KeyFrame Cue="92%"><Setter Property="ScaleTransform.ScaleX" Value="1.14" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.14" />
+<Setter Property="RotateTransform.Angle" Value="6" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="ScaleTransform.ScaleX" Value="1.25" />
+<Setter Property="ScaleTransform.ScaleY" Value="1.25" />
+<Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <!-- Burst: a ring of light that blows outward and fades -->
+        <Style Selector="Ellipse.burst">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="#FFFFFFFF" />
+                    <GradientStop Offset="0.35" Color="{DynamicResource Accent80Color}" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Ellipse.burst.on">
+            <Style.Animations>
+                <Animation Duration="0:0:0.8" Easing="CubicEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.2" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.2" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="4.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="4.5" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <!-- Cards: flip up from small and tilted, settle with a little overshoot -->
+        <Style Selector="Border.revealCard">
+            <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+            <Setter Property="ClipToBounds" Value="True" />
+            <Setter Property="Background" Value="{DynamicResource TileBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BoxShadow" Value="0 20 50 0 #A0000000" />
+            <Style.Animations>
+                <Animation Duration="0:0:0.6" Easing="BackEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="60" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="0.5" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="0.5" />
+                        <Setter Property="RotateTransform.Angle" Value="-10" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                        <Setter Property="ScaleTransform.ScaleX" Value="1" />
+                        <Setter Property="ScaleTransform.ScaleY" Value="1" />
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Border.revealCard.epic">
+            <Setter Property="BorderBrush" Value="{DynamicResource AzureBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AzureGlow_0_24_0_25}" />
+        </Style>
+        <Style Selector="Border.revealCard.legendary">
+            <Setter Property="BorderBrush" Value="{DynamicResource CrimsonBrush}" />
+            <Setter Property="BoxShadow" Value="0 0 44 4 #90E0424F" />
+        </Style>
+        <Style Selector="Border.revealCard.mythic">
+            <Setter Property="BorderBrush" Value="{DynamicResource EnergyBrush}" />
+            <Setter Property="BoxShadow" Value="0 0 56 8 #A0F0B232" />
+        </Style>
+
+        <!-- Rays: fade in, then turn slowly for as long as the card is up -->
+        <Style Selector="Path.rays">
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Accent60Color}" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </RadialGradientBrush>
+            </Setter>
+            <Style.Animations>
+                <Animation Duration="0:0:14" IterationCount="Infinite">
+                    <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
+                </Animation>
+                <Animation Duration="0:0:0.9" FillMode="Forward">
+                    <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+                    <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.85" /></KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Path.rays.epic">
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Azure60Color}" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Path.rays.legendary">
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Crimson60Color}" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+        <Style Selector="Path.rays.mythic">
+            <Setter Property="Fill">
+                <RadialGradientBrush>
+                    <GradientStop Offset="0" Color="{DynamicResource Energy70Color}" />
+                    <GradientStop Offset="1" Color="#00000000" />
+                </RadialGradientBrush>
+            </Setter>
+        </Style>
+
+    </UserControl.Styles>
+
+    <Panel>
+        <DockPanel>
+            <!-- ============ Header: title, wallet, close ============ -->
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+                <StackPanel Spacing="10">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="LOOT" Classes="eyebrow" />
+                        <TextBlock Text="Hextech Crafting" Classes="display" FontSize="30" />
+                    </StackPanel>
+                    <WrapPanel>
+                        <Border Classes="wallet" Margin="0,0,8,6" ToolTip.Tip="Blue Essence: unlocks champions">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Ellipse Classes="gem" Fill="{DynamicResource AzureBrush}" />
+                                <TextBlock Classes="amount" Text="{Binding Wallet.BlueEssence, StringFormat={}{0:N0}}" />
+                                <TextBlock Classes="unit" Text="Blue Essence" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="wallet" Margin="0,0,8,6" ToolTip.Tip="Orange Essence: unlocks skins and wards">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Ellipse Classes="gem" Fill="{DynamicResource EnergyBrush}" />
+                                <TextBlock Classes="amount" Text="{Binding Wallet.OrangeEssence, StringFormat={}{0:N0}}" />
+                                <TextBlock Classes="unit" Text="Orange Essence" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="wallet" Margin="0,0,8,6" ToolTip.Tip="Mythic Essence: prestige and mythic items">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Ellipse Classes="gem" Fill="{DynamicResource CrimsonBrush}" />
+                                <TextBlock Classes="amount" Text="{Binding Wallet.MythicEssence, StringFormat={}{0:N0}}" />
+                                <TextBlock Classes="unit" Text="Mythic Essence" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="wallet" Margin="0,0,8,6" ToolTip.Tip="Hextech Keys open chests; three fragments forge a key">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <Path Data="M3,6 A3,3 0 1 1 3,6.01 Z M6,6 H13 M10.5,6 V8.5 M12.5,6 V8" Stroke="{DynamicResource AccentBrush}"
+                                      StrokeThickness="1.5" Width="14" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
+                                <TextBlock Classes="amount" Text="{Binding Wallet.Keys}" />
+                                <TextBlock Classes="unit" Text="keys" />
+                                <TextBlock Classes="unit" Text="·" />
+                                <TextBlock Classes="amount" Text="{Binding Wallet.KeyFragments}" />
+                                <TextBlock Classes="unit" Text="fragments" />
+                            </StackPanel>
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                    <Button Content="&#x21BB;" Classes="ghost" FontSize="16" Padding="12,6" ToolTip.Tip="Reload"
+                            Command="{Binding RefreshCommand}" />
+                    <Button Content="&#x2715;" Classes="ghost" FontSize="16" Padding="12,6" ToolTip.Tip="Close"
+                            Command="{Binding CloseCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <Border DockPanel.Dock="Top" Classes="errorBar" Margin="0,0,0,10" IsVisible="{Binding HasError}">
+                <TextBlock Text="{Binding ErrorMessage}" Classes="error" TextWrapping="Wrap" />
+            </Border>
+
+            <Grid ColumnDefinitions="*,340" ColumnSpacing="20">
+                <!-- ============ Tabs + grid ============ -->
+                <DockPanel>
+                    <ListBox DockPanel.Dock="Top" Classes="lootTabs" ItemsSource="{Binding Filters}"
+                             SelectedItem="{Binding SelectedFilter}" Margin="0,0,0,12">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LootFilter">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Search, rarity, owned or not, and order -->
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBox Text="{Binding SearchText}" Watermark="Search loot…" Width="210" Margin="0,0,8,6"
+                                 CornerRadius="99" Padding="14,6" />
+                        <ComboBox ItemsSource="{Binding RarityFilters}" SelectedItem="{Binding SelectedRarity}"
+                                  MinWidth="140" Margin="0,0,8,6" ToolTip.Tip="Rarity">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LootRarityFilter">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ComboBox ItemsSource="{Binding OwnershipFilters}" SelectedItem="{Binding SelectedOwnership}"
+                                  MinWidth="150" Margin="0,0,8,6" ToolTip.Tip="Whether you own what it unlocks">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LootOwnershipFilter">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ComboBox ItemsSource="{Binding Sorts}" SelectedItem="{Binding SelectedSort}"
+                                  MinWidth="130" Margin="0,0,12,6" ToolTip.Tip="Order">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LootSortOption">
+                                    <TextBlock Text="{Binding Name, StringFormat='Sort: {0}'}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <ToggleButton IsChecked="{Binding IsGrouped}" Classes="groupToggle" Margin="0,0,12,6"
+                                      ToolTip.Tip="Group the grid by kind of loot">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Path Data="M1,2 H13 M1,7 H13 M1,12 H13" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.5"
+                                      Width="12" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
+                                <TextBlock Text="Sections" FontSize="13" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ResultText}" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+                            <Button Content="Clear filters" Classes="ghost" FontSize="12" Padding="10,4"
+                                    Command="{Binding ClearFiltersCommand}" IsVisible="{Binding IsFiltered}" />
+                        </StackPanel>
+                    </WrapPanel>
+
+                    <Panel>
+                        <ScrollViewer>
+                            <ItemsControl ItemsSource="{Binding Sections}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LootSection">
+                                        <StackPanel Margin="0,0,0,10">
+                                            <!-- Section header: click to fold -->
+                                            <Button Classes="sectionHeader" IsVisible="{Binding HasTitle}"
+                                                    Command="{Binding $parent[UserControl].((vm:LootViewModel)DataContext).ToggleSectionCommand}"
+                                                    CommandParameter="{Binding}" ToolTip.Tip="Show or hide this section">
+                                                <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="10">
+                                                    <TextBlock Text="{Binding Chevron}" Classes="faint" FontSize="12"
+                                                               VerticalAlignment="Center" Width="10" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Title}" Classes="sectionTitle" />
+                                                    <Border Grid.Column="2" Classes="sectionCount">
+                                                        <TextBlock Text="{Binding CountText}" FontSize="11" FontWeight="Bold" />
+                                                    </Border>
+                                                    <Border Grid.Column="3" Height="1" VerticalAlignment="Center"
+                                                            Background="{DynamicResource HairlineBrush}" />
+                                                </Grid>
+                                            </Button>
+                                            <ItemsControl ItemsSource="{Binding Tiles}" IsVisible="{Binding IsExpanded}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:LootTile">
+                                                        <Button Classes="lootTile" Classes.epic="{Binding IsEpic}"
+                                                                Classes.legendary="{Binding IsLegendary}" Classes.mythic="{Binding IsMythic}"
+                                                                Classes.selected="{Binding IsSelected}" Classes.picked="{Binding IsPicked}"
+                                                                Classes.dimmed="{Binding IsDimmed}" ToolTip.Tip="{Binding Name}"
+                                                                Command="{Binding $parent[UserControl].((vm:LootViewModel)DataContext).SelectCommand}"
+                                                                CommandParameter="{Binding}">
+                                                            <Grid RowDefinitions="*,Auto">
+                                                                <Panel>
+                                                                    <Image Source="{Binding Image.Image}" Stretch="UniformToFill" />
+                                                                    <Border Classes="countBadge" IsVisible="{Binding HasCount}">
+                                                                        <TextBlock Text="{Binding CountText}" FontSize="11" FontWeight="Bold" />
+                                                                    </Border>
+                                                                    <Border Classes="pickBadge" IsVisible="{Binding IsPicked}">
+                                                                        <TextBlock Text="{Binding PickText}" FontSize="12" FontWeight="Bold"
+                                                                                   Foreground="{DynamicResource OnAccentBrush}" />
+                                                                    </Border>
+                                                                    <Border Classes="newBadge" IsVisible="{Binding IsNew}">
+                                                                        <TextBlock Text="NEW" FontSize="9" FontWeight="Bold"
+                                                                                   Foreground="{DynamicResource OnAccentBrush}" />
+                                                                    </Border>
+                                                                </Panel>
+                                                                <StackPanel Grid.Row="1" Margin="8,6,8,8" Spacing="1">
+                                                                    <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold"
+                                                                               TextTrimming="CharacterEllipsis" />
+                                                                    <TextBlock Text="Already owned" FontSize="10" Classes="faint"
+                                                                               IsVisible="{Binding IsOwnedAlready}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <TextBlock Text="Loading your loot…" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsLoading}" />
+                        <TextBlock Text="Nothing here yet. Chests, shards and keys you earn show up in this tab."
+                                   Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                                   MaxWidth="320" TextAlignment="Center" IsVisible="{Binding IsEmptyNoLoot}" />
+                        <TextBlock Text="Nothing matches these filters." Classes="muted" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" IsVisible="{Binding IsEmptyFiltered}" />
+                    </Panel>
+                </DockPanel>
+
+                <!-- ============ Detail: the item, and what you can craft with it ============ -->
+                <Border Grid.Column="1" Classes="lootDetail">
+                    <Panel>
+                        <StackPanel VerticalAlignment="Center" Spacing="12" Margin="24" IsVisible="{Binding ShowPlaceholder}">
+                            <!-- After a reroll the selection is gone, so what it gave shows here -->
+                            <Border Classes="gained" IsVisible="{Binding HasResult}">
+                                <Border.RenderTransform>
+                                    <ScaleTransform />
+                                </Border.RenderTransform>
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="YOU GOT" Classes="eyebrow" Foreground="{DynamicResource JadeBrush}" />
+                                    <ItemsControl ItemsSource="{Binding ResultLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="x:String">
+                                                <TextBlock Text="{Binding}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Text="CRAFTING" Classes="eyebrow" HorizontalAlignment="Center" />
+                            <TextBlock Text="Pick something to open, unlock, disenchant or reroll." Classes="muted"
+                                       TextWrapping="Wrap" TextAlignment="Center" />
+                        </StackPanel>
+
+                        <!-- ============ Reroll: pick shards in the grid, they land in the tray ============ -->
+                        <DockPanel Margin="18" IsVisible="{Binding IsRerolling}">
+                            <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,14">
+                                <TextBlock Text="REROLL" Classes="eyebrow" />
+                                <TextBlock Text="Trade shards for a random permanent unlock" FontSize="17" FontWeight="Bold"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding RerollHint}" Classes="muted" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel DockPanel.Dock="Bottom" Spacing="8">
+                                <Button Classes="craft accent" Classes.confirming="{Binding IsConfirmingReroll}"
+                                        Content="{Binding RerollButtonText}" Command="{Binding ConfirmRerollCommand}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <Button Classes="craft" Content="Auto-fill" Command="{Binding AutoFillRerollCommand}"
+                                            ToolTip.Tip="Cheapest shards first, ones you already own before the rest" />
+                                    <Button Grid.Column="1" Classes="craft ghost" Content="Cancel" Command="{Binding CancelRerollCommand}" />
+                                </Grid>
+                                <TextBlock Text="The shards you pick are used up." Classes="faint" FontSize="11"
+                                           HorizontalAlignment="Center" />
+                            </StackPanel>
+
+                            <ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding RerollSlots}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RerollSlotRow">
+                                            <Border Classes="traySlot" Classes.filled="{Binding HasTile}">
+                                                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                                                    <TextBlock Text="{Binding Number}" Classes="faint" FontWeight="Bold"
+                                                               VerticalAlignment="Center" Width="12" />
+                                                    <Border Width="44" Height="44" CornerRadius="6" ClipToBounds="True"
+                                                            Background="{DynamicResource Surface50}">
+                                                        <Image Source="{Binding Tile.Image.Image, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                               Text="{Binding Tile.Name, FallbackValue='Empty: pick a shard'}"
+                                                               Classes.muted="{Binding !HasTile}" FontWeight="SemiBold" FontSize="13" />
+                                                    <Button Grid.Column="3" Classes="ghost" Content="&#x2715;" Padding="8,4"
+                                                            IsVisible="{Binding HasTile}" ToolTip.Tip="Take it out"
+                                                            Command="{Binding $parent[UserControl].((vm:LootViewModel)DataContext).RemovePickCommand}"
+                                                            CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+
+                        <DockPanel IsVisible="{Binding ShowDetail}">
+                            <Panel DockPanel.Dock="Top" Height="190">
+                                <Image Source="{Binding SelectedSplash.Image, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                                <Border>
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0%,40%" EndPoint="0%,100%">
+                                            <GradientStop Offset="0" Color="#00000000" />
+                                            <GradientStop Offset="1" Color="{DynamicResource Ink90Color}" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <StackPanel VerticalAlignment="Bottom" Margin="18,0,18,12" Spacing="2">
+                                    <TextBlock Text="{Binding Selected.Name, FallbackValue=''}" FontSize="20" FontWeight="Bold"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Selected.CountText, FallbackValue=''}" Classes="muted" FontSize="12" />
+                                </StackPanel>
+                            </Panel>
+
+                            <ScrollViewer>
+                                <StackPanel Margin="18,14,18,18" Spacing="10">
+                                    <TextBlock Text="{Binding Selected.Entry.Description, FallbackValue=''}" Classes="muted"
+                                               FontSize="12" TextWrapping="Wrap"
+                                               IsVisible="{Binding Selected.Entry.Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+
+                                    <Border Classes="gained" IsVisible="{Binding HasResult}">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform />
+                                        </Border.RenderTransform>
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="YOU GOT" Classes="eyebrow" Foreground="{DynamicResource JadeBrush}" />
+                                            <ItemsControl ItemsSource="{Binding ResultLines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="x:String">
+                                                        <TextBlock Text="{Binding}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="Checking recipes…" Classes="muted" FontSize="12" IsVisible="{Binding IsLoadingActions}" />
+                                    <TextBlock Text="Nothing to craft with this." Classes="muted" FontSize="12"
+                                               IsVisible="{Binding HasNoActions}" />
+
+                                    <ItemsControl ItemsSource="{Binding Actions}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="8" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:LootActionRow">
+                                                <StackPanel Spacing="3">
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                        <Button Classes="craft" Classes.accent="{Binding IsPrimary}"
+                                                                Classes.confirming="{Binding IsConfirming}"
+                                                                Content="{Binding ButtonText}"
+                                                                Command="{Binding $parent[UserControl].((vm:LootViewModel)DataContext).RunCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                        <Button Grid.Column="1" Classes="craft" Classes.confirming="{Binding IsConfirmingAll}"
+                                                                Content="{Binding AllText}" IsVisible="{Binding CanDoAll}"
+                                                                ToolTip.Tip="Do this for the whole stack"
+                                                                Command="{Binding $parent[UserControl].((vm:LootViewModel)DataContext).RunAllCommand}"
+                                                                CommandParameter="{Binding}" />
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Missing}" Classes="faint" FontSize="11"
+                                                               IsVisible="{Binding HasMissing}" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Button Classes="craft" Content="{Binding RerollStartText}" IsVisible="{Binding CanReroll}"
+                                            Command="{Binding StartRerollCommand}"
+                                            ToolTip.Tip="Pick the shards yourself; nothing is used until you confirm" />
+
+                                    <TextBlock Text="Disenchants, unlocks and rerolls ask once more before they happen."
+                                               Classes="faint" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Panel>
+                </Border>
+            </Grid>
+        </DockPanel>
+        <!-- ============ Opening animation: charge, burst, then the cards ============ -->
+        <Panel IsVisible="{Binding IsRevealing}" Margin="-24">
+            <Border Classes="revealScrim" />
+            <!-- The whole overlay is one big button: click to skip ahead, then to close -->
+            <Button Classes="revealHit" Command="{Binding AdvanceRevealCommand}" />
+
+            <!-- Beat 1: the chest (or a crystal) glows and shakes -->
+            <Panel IsVisible="{Binding IsCharging}" IsHitTestVisible="False"
+                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse Classes="chargeGlow" Classes.on="{Binding IsCharging}" Width="360" Height="360" />
+                <StackPanel Spacing="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <!-- Rerolls: the picked shards fan out, wobble, then pull together into one -->
+                    <Panel Width="560" Height="250" IsVisible="{Binding HasRevealShards}">
+                        <Ellipse Classes="mergeFlash" Width="200" Height="200"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <ItemsControl ItemsSource="{Binding RevealShards}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Panel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RerollShardView">
+                                    <Border Classes="mergeShard" Classes.left="{Binding IsLeft}"
+                                            Classes.middle="{Binding IsMiddle}" Classes.right="{Binding IsRight}"
+                                            Width="140" Height="200" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Image Source="{Binding Image.Image, FallbackValue={x:Null}}" Stretch="UniformToFill" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Panel>
+
+                    <Border Classes="chargeBox" Classes.on="{Binding IsCharging}" Width="190" Height="190"
+                            IsVisible="{Binding ShowChargeBox}">
+                        <Panel>
+                            <Image Source="{Binding RevealSource.Image, FallbackValue={x:Null}}" Stretch="Uniform"
+                                   IsVisible="{Binding HasRevealSource}" />
+                            <Path Data="M50,0 L100,30 L100,90 L50,120 L0,90 L0,30 Z M50,12 L50,108 M0,30 L50,60 L100,30"
+                                  Stretch="Uniform" Margin="30" StrokeThickness="3"
+                                  Stroke="{DynamicResource AzureBrush}" Fill="{DynamicResource Azure20}"
+                                  IsVisible="{Binding !HasRevealSource}" />
+                        </Panel>
+                    </Border>
+                    <TextBlock Text="{Binding RevealTitle}" Classes="revealTitle" HorizontalAlignment="Center" />
+                </StackPanel>
+            </Panel>
+
+            <!-- Beat 2: a flash, then the cards dealt in one by one -->
+            <Ellipse Classes="burst" Classes.on="{Binding ShowCards}" IsVisible="{Binding ShowCards}"
+                     IsHitTestVisible="False" Width="300" Height="300"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+            <StackPanel IsVisible="{Binding ShowCards}" IsHitTestVisible="False" Spacing="18"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="{Binding RevealHeadline}" Classes="revealHeadline" HorizontalAlignment="Center" />
+                <ItemsControl ItemsSource="{Binding RevealCards}" HorizontalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel HorizontalAlignment="Center" MaxWidth="1100" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LootRevealCard">
+                            <Panel Width="220" Height="350" Margin="14">
+                                <!-- Epic and up: slow light rays behind the card -->
+                                <Path Classes="rays" IsVisible="{Binding IsSpecial}"
+                                      Classes.epic="{Binding IsEpic}" Classes.legendary="{Binding IsLegendary}"
+                                      Classes.mythic="{Binding IsMythic}"
+                                      Width="420" Height="420" Margin="-100,-35" Stretch="Uniform"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Data="M210,210 L414.5,195.7 L414.5,224.3 Z M210,210 L404.4,275.0 L393.4,301.5 Z M210,210 L364.7,344.5 L344.5,364.7 Z M210,210 L301.5,393.4 L275.0,404.4 Z M210,210 L224.3,414.5 L195.7,414.5 Z M210,210 L145.0,404.4 L118.5,393.4 Z M210,210 L75.5,364.7 L55.3,344.5 Z M210,210 L26.6,301.5 L15.6,275.0 Z M210,210 L5.5,224.3 L5.5,195.7 Z M210,210 L15.6,145.0 L26.6,118.5 Z M210,210 L55.3,75.5 L75.5,55.3 Z M210,210 L118.5,26.6 L145.0,15.6 Z M210,210 L195.7,5.5 L224.3,5.5 Z M210,210 L275.0,15.6 L301.5,26.6 Z M210,210 L344.5,55.3 L364.7,75.5 Z M210,210 L393.4,118.5 L404.4,145.0 Z" />
+                                <Border Classes="revealCard" Classes.epic="{Binding IsEpic}"
+                                        Classes.legendary="{Binding IsLegendary}" Classes.mythic="{Binding IsMythic}">
+                                    <Grid RowDefinitions="*,Auto">
+                                        <Image Source="{Binding Art.Image, FallbackValue={x:Null}}" Stretch="UniformToFill"
+                                               IsVisible="{Binding IsArt}" />
+                                        <Image Source="{Binding Art.Image, FallbackValue={x:Null}}" Stretch="Uniform"
+                                               Margin="44" IsVisible="{Binding IsIcon}" />
+                                        <Border Classes="sheenClip" Grid.RowSpan="2">
+                                            <Border Classes="sheen">
+                                                <Border.RenderTransform>
+                                                    <TranslateTransform />
+                                                </Border.RenderTransform>
+                                            </Border>
+                                        </Border>
+                                        <StackPanel Grid.Row="1" Margin="14,10,14,14" Spacing="2">
+                                            <TextBlock Text="{Binding KindText}" Classes="eyebrow" />
+                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding CountText}" Classes="muted" FontSize="12"
+                                                       IsVisible="{Binding HasCount}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,34" Spacing="8">
+                <Button Classes="accent" Content="Continue" Padding="34,10" FontWeight="SemiBold"
+                        Command="{Binding AdvanceRevealCommand}" IsVisible="{Binding IsRevealed}" />
+                <TextBlock Text="Click to skip" Classes="faint" FontSize="12" IsHitTestVisible="False"
+                           IsVisible="{Binding !IsRevealed}" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Panel>
+    </Panel>
+</UserControl>

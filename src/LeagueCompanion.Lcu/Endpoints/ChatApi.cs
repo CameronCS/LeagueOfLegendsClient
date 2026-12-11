@@ -17,6 +17,13 @@ public interface IChatApi
     /// <summary>Tells the client which conversation I'm looking at, which also marks it read.</summary>
     Task<LcuResult> SetActiveConversationAsync(string conversationId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Joins a group room, e.g. the party's. The official interface does this itself when it shows the lobby;
+    /// without it running, nobody joins and the room only appears once someone else talks.
+    /// </summary>
+    /// <param name="type">"customGame" for the party room (what the client reports for it).</param>
+    Task<LcuResult> JoinRoomAsync(string roomId, string type, string? password, MucJwt? jwt, CancellationToken ct = default);
+
     /// <summary>A conversation was created or changed (full object), or ended (null).</summary>
     event Action<string, ChatConversation?>? ConversationChanged;
 
@@ -59,6 +66,21 @@ public sealed class ChatApi : IChatApi
 
     public Task<LcuResult> SetActiveConversationAsync(string conversationId, CancellationToken ct = default) =>
         _client.SendAsync(HttpMethod.Put, $"{ConversationsPath}/active", new { id = conversationId }, ct);
+
+    public Task<LcuResult> JoinRoomAsync(string roomId, string type, string? password, MucJwt? jwt, CancellationToken ct = default) =>
+        _client.SendAsync(HttpMethod.Post, ConversationsPath, new
+        {
+            id = roomId,
+            type,
+            password,
+            mucJwtDto = jwt is null ? null : new
+            {
+                jwt = jwt.Jwt,
+                channelClaim = jwt.ChannelClaim,
+                domain = jwt.Domain,
+                targetRegion = jwt.TargetRegion,
+            },
+        }, ct);
 
     private static string Escape(string id) => Uri.EscapeDataString(id);
 

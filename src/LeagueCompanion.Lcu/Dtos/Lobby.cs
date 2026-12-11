@@ -17,8 +17,54 @@ public sealed record Lobby
 
     public List<LobbyMember>? Members { get; init; }
 
+    /// <summary>
+    /// Why the party can't queue, e.g. "QPPartyPositionCoverageRestriction" when the party's roles overlap.
+    /// Can be present while <see cref="CanStartActivity"/> is still true.
+    /// </summary>
+    public List<LobbyRestriction>? Restrictions { get; init; }
+
+    /// <summary>Same shape as <see cref="Restrictions"/>, but they don't stop the queue.</summary>
+    public List<LobbyRestriction>? Warnings { get; init; }
+
+    /// <summary>The party chat room's name: the part of its conversation id before the '@'.</summary>
+    public string? MultiUserChatId { get; init; }
+
+    public string? MultiUserChatPassword { get; init; }
+
+    /// <summary>The signed pass for joining the party chat room.</summary>
+    public MucJwt? MucJwtDto { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? AdditionalData { get; init; }
+}
+
+/// <summary>A pass for joining a chat room. Confirmed against a live client (lobby and chat conversations).</summary>
+public sealed record MucJwt
+{
+    public string? Jwt { get; init; }
+
+    public string? ChannelClaim { get; init; }
+
+    /// <summary>"lol-pre-game" for the party, "lol-champ-select", "lol-post-game".</summary>
+    public string? Domain { get; init; }
+
+    /// <summary>The chat server, e.g. "eu1".</summary>
+    public string? TargetRegion { get; init; }
+}
+
+/// <summary>One entry of the lobby's restrictions or warnings. Confirmed against a live client.</summary>
+public sealed record LobbyRestriction
+{
+    public string? RestrictionCode { get; init; }
+
+    /// <summary>The players it applies to.</summary>
+    public List<string>? Puuids { get; init; }
+
+    /// <summary>Extra details for some codes; often empty.</summary>
+    public Dictionary<string, JsonElement>? RestrictionArgs { get; init; }
+
+    /// <summary>When a timed restriction ends (epoch milliseconds); 0 when it doesn't expire.</summary>
+    public long ExpiredTimestamp { get; init; }
 }
 
 public sealed record LobbyGameConfig

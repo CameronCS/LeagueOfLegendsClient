@@ -84,6 +84,19 @@ public static class ThemeResources
         d["GlassBrush"] = new SolidColorBrush(WithAlpha(p.SurfaceDeep, 0.85 * glass));
         d["GlassColor"] = WithAlpha(p.SurfaceDeep, 0.85 * glass);
         d["ScrimBrush"] = new SolidColorBrush(WithAlpha(p.Ink, 0.84));
+        // Drawers and floating panels: nearly solid, so the screen behind doesn't read through the text.
+        d["PanelBrush"] = new SolidColorBrush(WithAlpha(p.SurfaceDeep, 0.97));
+
+        // Fluent's scroll bars read these keys: a faint thumb that warms to the accent, no track.
+        var thumb = new SolidColorBrush(WithAlpha(p.Text, 0.16));
+        d["ScrollBarPanningThumbBackground"] = thumb;
+        d["ScrollBarThumbFill"] = thumb;
+        d["ScrollBarThumbFillPointerOver"] = new SolidColorBrush(WithAlpha(p.Accent, 0.7));
+        d["ScrollBarThumbFillPressed"] = new SolidColorBrush(p.Accent);
+        d["ScrollBarBackground"] = Brushes.Transparent;
+        d["ScrollBarBackgroundPointerOver"] = Brushes.Transparent;
+        d["ScrollBarTrackFill"] = Brushes.Transparent;
+        d["ScrollBarTrackFillPointerOver"] = Brushes.Transparent;
         d["WindowBrush"] = new SolidColorBrush(WithAlpha(p.Ink, p.WindowOpacity));
         d["HeaderBrush"] = Header(p);
         d["AccentRuleBrush"] = AccentRule(p);

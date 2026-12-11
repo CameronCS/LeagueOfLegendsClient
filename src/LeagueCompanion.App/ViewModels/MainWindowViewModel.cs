@@ -58,9 +58,11 @@ public partial class MainWindowViewModel : ViewModelBase
         InvitesViewModel invites,
         AssetImageCache images,
         CollectionViewModel collection,
-        ThemesViewModel themes)
+        ThemesViewModel themes,
+        LootViewModel loot)
     {
         Collection = collection;
+        Loot = loot;
         Themes = themes;
         _images = images;
         ReadyCheck = readyCheck;
@@ -94,7 +96,7 @@ public partial class MainWindowViewModel : ViewModelBase
         CurrentScreen = _screens[GameScreen.Home];
 
         // The nav rail lights up whichever overlay is open, or Play when none is.
-        foreach (var overlay in new System.ComponentModel.INotifyPropertyChanged[] { Profile, Collection, RuneEditor, Themes })
+        foreach (var overlay in new System.ComponentModel.INotifyPropertyChanged[] { Profile, Collection, RuneEditor, Themes, Loot })
         {
             overlay.PropertyChanged += (_, e) =>
             {
@@ -150,7 +152,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ConnectionText), nameof(IsConnected), nameof(IsReconnecting))]
-    [NotifyCanExecuteChangedFor(nameof(ShowRealClientCommand), nameof(OpenRunesCommand), nameof(OpenCollectionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ShowRealClientCommand), nameof(OpenRunesCommand), nameof(OpenCollectionCommand), nameof(OpenLootCommand))]
     public partial LcuConnectionState ConnectionState { get; set; }
 
     public bool IsConnected => ConnectionState == LcuConnectionState.Connected;
@@ -178,17 +180,19 @@ public partial class MainWindowViewModel : ViewModelBase
     public partial string? PhaseText { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsInChampSelect), nameof(ShowRoomDock), nameof(IsRoomChatVisible))]
+    [NotifyPropertyChangedFor(nameof(IsInChampSelect), nameof(IsInLobby), nameof(ShowRoomDock), nameof(IsRoomChatVisible))]
     public partial ScreenViewModel CurrentScreen { get; set; }
 
     /// <summary>Champ select shows its own chat, so the drawer leaves it out.</summary>
     public bool IsInChampSelect => CurrentScreen is ChampSelectViewModel;
 
+    public bool IsInLobby => CurrentScreen is LobbyViewModel;
+
     /// <summary>
-    /// The party's chat docks on the right whenever there is one (lobby, queue, post-game). Champ select shows
-    /// its own on screen, so the dock steps aside there.
+    /// The top bar's Chat button, for the party chat in queue and after the game. The lobby and champ select
+    /// show the chat on screen, so the button steps aside there.
     /// </summary>
-    public bool ShowRoomDock => Chat.Room is not null && !IsInChampSelect;
+    public bool ShowRoomDock => Chat.Room is not null && !IsInChampSelect && !IsInLobby;
 
     private readonly ChampSelectViewModel _champSelectScreen;
 
@@ -237,9 +241,9 @@ public partial class MainWindowViewModel : ViewModelBase
         }
         else
         {
-            // Already on screen: the open panel, or champ select's own chat.
+            // Already on screen: the lobby's chat, champ select's, or the open panel.
             var inChampSelectChat = IsInChampSelect && _champSelectScreen.IsChatOpen;
-            if (inChampSelectChat || (IsRoomChatVisible && Chat.Room?.Id == toast.ConversationId))
+            if (IsInLobby || inChampSelectChat || (IsRoomChatVisible && Chat.Room?.Id == toast.ConversationId))
                 return;
             if (!IsInChampSelect)
                 RoomUnread++;
@@ -265,6 +269,10 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             _champSelectScreen.IsChatOpen = true;
         }
+        else if (IsInLobby)
+        {
+            // The lobby's chat is already on screen.
+        }
         else
         {
             IsRoomChatOpen = true;
@@ -275,7 +283,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void DismissToast(ChatToast toast) => Toasts.Remove(toast);
 
     /// <summary>True when no overlay (profile, collection, runes, themes) is open: you're looking at the game screen.</summary>
-    public bool IsPlayActive => !Profile.IsOpen && !Collection.IsOpen && !RuneEditor.IsOpen && !Themes.IsOpen;
+    public bool IsPlayActive => !Profile.IsOpen && !Collection.IsOpen && !RuneEditor.IsOpen && !Themes.IsOpen && !Loot.IsOpen;
 
     /// <summary>The friends and chat drawer on the right.</summary>
     [ObservableProperty]
@@ -315,6 +323,8 @@ public partial class MainWindowViewModel : ViewModelBase
             RuneEditor.CloseCommand.Execute(null);
         if (Themes.IsOpen)
             Themes.CloseCommand.Execute(null);
+        if (Loot.IsOpen)
+            Loot.CloseCommand.Execute(null);
     }
 
     [ObservableProperty]
@@ -348,6 +358,16 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         CloseOverlays();
         return Collection.OpenAsync();
+    }
+
+    /// <summary>Hextech crafting, drawn over <see cref="CurrentScreen"/> while open.</summary>
+    public LootViewModel Loot { get; }
+
+    [RelayCommand(CanExecute = nameof(IsConnected))]
+    private Task OpenLootAsync()
+    {
+        CloseOverlays();
+        return Loot.OpenAsync();
     }
 
     public InvitesViewModel Invites { get; }

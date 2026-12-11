@@ -53,6 +53,25 @@ public class ChatServiceTests
     }
 
     [Fact]
+    public async Task PartyRoom_IsJoinedOnceAndNotWhenAlreadyListed()
+    {
+        using var service = CreateService();
+        await service.RefreshAsync();
+        var room = new LeagueCompanion.Core.Lobby.RoomJoin("party@lol-pre-game.eu1.pvp.net", "customGame", "pass", null);
+
+        await service.EnsureJoinedAsync(room);
+        await service.EnsureJoinedAsync(room); // too soon to try again
+
+        Assert.Equal("party@lol-pre-game.eu1.pvp.net", Assert.Single(_api.Joined));
+
+        _api.Conversations.Add(new ChatConversation { Id = "listed@lol-pre-game.eu1.pvp.net", Type = "customGame" });
+        await service.RefreshAsync();
+        await service.EnsureJoinedAsync(room with { Id = "listed@lol-pre-game.eu1.pvp.net" });
+
+        Assert.Single(_api.Joined);
+    }
+
+    [Fact]
     public async Task IncomingDm_CountsAsUnreadUntilOpened()
     {
         _api.Conversations.Add(Dm());

@@ -20,6 +20,20 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Accent35}" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
+        <Style Selector="Button.latest">
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="FontSize" Value="12" />
+			
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="CornerRadius" Value="99" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent60}" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <!-- Buttons have no shadow of their own; it goes on the template's presenter -->
+        <Style Selector="Button.latest /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="BoxShadow" Value="0 6 18 0 #80000000" />
+        </Style>
     </UserControl.Styles>
 
     <DockPanel>
@@ -34,8 +48,17 @@
                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
 
-        <ScrollViewer x:Name="Scroller">
-            <ItemsControl ItemsSource="{Binding Messages}">
+        <Panel>
+        <!-- No scroll bar (the wheel scrolls); older messages fade out at the top edge instead -->
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Hidden" ScrollChanged="OnScrollChanged">
+            <ScrollViewer.OpacityMask>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                    <GradientStop Offset="0" Color="#00000000" />
+                    <GradientStop Offset="0.08" Color="#FF000000" />
+                    <GradientStop Offset="1" Color="#FF000000" />
+                </LinearGradientBrush>
+            </ScrollViewer.OpacityMask>
+            <ItemsControl ItemsSource="{Binding Messages}" Margin="0,10,0,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ChatMessageRow">
                         <Panel Margin="0,3">
@@ -66,5 +89,10 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+
+        <!-- Scrolled up: a way back to the newest message -->
+        <Button x:Name="LatestButton" Classes="latest" Content="&#x2193; Latest" IsVisible="False"
+                HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8" Click="OnLatestClick" />
+        </Panel>
     </DockPanel>
 </UserControl>

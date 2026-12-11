@@ -1,3 +1,4 @@
+using LeagueCompanion.Lcu.Assets;
 using LeagueCompanion.Lcu.Dtos;
 
 namespace LeagueCompanion.Lcu.Endpoints;
@@ -46,6 +47,20 @@ public sealed class GameDataApi(LcuClient client) : IGameDataApi
     public Task<LcuResult<PerkStyles>> GetPerkStylesAsync(CancellationToken ct = default) =>
         client.GetAsync<PerkStyles>($"{Assets}/perkstyles.json", ct);
 
-    public Task<LcuResult<byte[]>> GetAssetAsync(string assetPath, CancellationToken ct = default) =>
-        client.GetBytesAsync(assetPath, ct);
+    private readonly PluginAssets _pluginAssets = new(() => client.InstallDirectory);
+
+    /// <summary>
+    /// An image or other file by its client path. "/fe/..." paths belong to the official interface, which the
+    /// API won't serve (404), so those come from the plugin's archive on disk.
+    /// </summary>
+    public async Task<LcuResult<byte[]>> GetAssetAsync(string assetPath, CancellationToken ct = default)
+    {
+        if (!PluginAssets.Handles(assetPath))
+            return await client.GetBytesAsync(assetPath, ct);
+
+        var bytes = await Task.Run(() => _pluginAssets.TryRead(assetPath), ct);
+        return bytes is not null
+            ? LcuResult<byte[]>.Success(bytes)
+            : new LcuError(LcuErrorKind.HttpError, $"{assetPath} isn't in the client's plugin files.");
+    }
 }

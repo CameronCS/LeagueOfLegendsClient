@@ -76,6 +76,55 @@ public class LobbyServiceTests
     }
 
     [Fact]
+    public void ToState_OverlappingRoles_IsABlocker()
+    {
+        var dto = DraftLobby(withFriend: true) with
+        {
+            Restrictions = [new LobbyRestriction { RestrictionCode = "QPPartyPositionCoverageRestriction", Puuids = [MyPuuid, "friend"] }],
+        };
+
+        var block = Assert.Single(LobbyService.ToState(dto, _ => null).QueueBlocks);
+        Assert.Equal("Pick different roles", block.Title);
+        Assert.True(block.BlocksQueue);
+        Assert.Null(block.Until);
+    }
+
+    [Fact]
+    public void ToState_TimedWarning_HasCountdownButDoesNotBlock()
+    {
+        var ends = DateTimeOffset.UtcNow.AddMinutes(5);
+        var dto = DraftLobby() with
+        {
+            Warnings = [new LobbyRestriction { RestrictionCode = "SomeNewThingRestriction", ExpiredTimestamp = ends.ToUnixTimeMilliseconds() }],
+        };
+
+        var block = Assert.Single(LobbyService.ToState(dto, _ => null).QueueBlocks);
+        Assert.False(block.BlocksQueue);
+        Assert.Equal("Some new thing", block.Title);
+        Assert.Equal(ends.ToUnixTimeMilliseconds(), block.Until!.Value.ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
+    public void ToState_PartyChatRoom_IdMatchesTheChatList()
+    {
+        var dto = DraftLobby() with
+        {
+            MultiUserChatId = "room-1",
+            MultiUserChatPassword = "pass",
+            MucJwtDto = new MucJwt { Jwt = "jwt", ChannelClaim = "room-1", Domain = "lol-pre-game", TargetRegion = "eu1" },
+        };
+
+        var room = LobbyService.ToState(dto, _ => null).ChatRoom;
+
+        Assert.NotNull(room);
+        Assert.Equal("room-1@lol-pre-game.eu1.pvp.net", room!.Id);
+        Assert.Equal("customGame", room.Type);
+    }
+
+    [Fact]
+    public void ToState_NoChatDetails_NoRoom() => Assert.Null(LobbyService.ToState(DraftLobby(), _ => null).ChatRoom);
+
+    [Fact]
     public void ToState_UnknownQueue_StillMaps()
     {
         var dto = DraftLobby() with { GameConfig = new LobbyGameConfig { QueueId = 9999 } };

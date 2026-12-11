@@ -17,6 +17,8 @@ internal sealed class FakeChatApi : IChatApi
 
     public List<string> Activated { get; } = [];
 
+    public List<string> Joined { get; } = [];
+
     public int GetMessagesCalls { get; private set; }
 
     public event Action<string, ChatConversation?>? ConversationChanged;
@@ -49,6 +51,12 @@ internal sealed class FakeChatApi : IChatApi
     public Task<LcuResult> SetActiveConversationAsync(string conversationId, CancellationToken ct = default)
     {
         Activated.Add(conversationId);
+        return Task.FromResult(LcuResult.Success());
+    }
+
+    public Task<LcuResult> JoinRoomAsync(string roomId, string type, string? password, MucJwt? jwt, CancellationToken ct = default)
+    {
+        Joined.Add(roomId);
         return Task.FromResult(LcuResult.Success());
     }
 

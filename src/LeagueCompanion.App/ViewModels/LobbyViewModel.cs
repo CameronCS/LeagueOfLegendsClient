@@ -11,6 +11,14 @@ using LeagueCompanion.Core.Matchmaking;
 
 namespace LeagueCompanion.App.ViewModels;
 
+/// <summary>A reason the party can't queue, shown above Find Match.</summary>
+/// <param name="Countdown">"4:59" for timers; null otherwise.</param>
+/// <param name="IsWarning">Shown, but doesn't stop the queue.</param>
+public sealed record QueueBlockerRow(string Title, string Detail, string? Countdown, bool IsWarning)
+{
+    public bool HasCountdown => Countdown is not null;
+}
+
 public sealed record PositionOption(Position Value, string Name)
 {
     public Geometry? Icon => PositionIcons.For(Value);
@@ -65,8 +73,9 @@ public sealed partial class LobbyViewModel : ScreenViewModel
 
     public LobbyViewModel(
         LobbyService lobby, MatchmakingService matchmaking, GameModesService modes, GameDataService gameData, HomeViewModel play,
-        AssetImageCache images, DraftPlanViewModel plan)
+        AssetImageCache images, DraftPlanViewModel plan, ChatViewModel chat)
     {
+        Chat = chat;
         _images = images;
         Plan = plan;
         _lobby = lobby;
@@ -77,11 +86,24 @@ public sealed partial class LobbyViewModel : ScreenViewModel
 
         _lobby.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
         _modes.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
+        _matchmaking.Changed += () => Dispatcher.UIThread.Post(UpdateFindMatch);
+
+        // Dodge timers and the like count down; once one runs out, Find Match unlocks again.
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) =>
+        {
+            if (_hasTimedBlock)
+                UpdateFindMatch();
+        };
+        timer.Start();
         SelectedBotDifficulty = BotDifficulties[1];
         SyncFromService();
     }
 
     public override string Title => "Lobby";
+
+    /// <summary>The lobby chat, shown in the deck (or beside the teams in a custom game).</summary>
+    public ChatViewModel Chat { get; }
 
     /// <summary>The pre-planned ban and picks, edited here before queueing.</summary>
     public DraftPlanViewModel Plan { get; }
@@ -161,6 +183,15 @@ public sealed partial class LobbyViewModel : ScreenViewModel
 
     [ObservableProperty]
     public partial string? FindMatchHint { get; set; }
+
+    /// <summary>Dodge timers, overlapping roles and other reasons the client won't queue the party.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasBlockers))]
+    public partial IReadOnlyList<QueueBlockerRow> Blockers { get; set; } = [];
+
+    public bool HasBlockers => Blockers.Count > 0;
+
+    private bool _hasTimedBlock;
 
 
     partial void OnFirstPositionChanged(PositionOption? value)
@@ -307,6 +338,20 @@ public sealed partial class LobbyViewModel : ScreenViewModel
     private void UpdateFindMatch()
     {
         var state = _lobby.Lobby;
+        var now = DateTimeOffset.UtcNow;
+        var blocks = state is null || state.IsCustom
+            ? new List<QueueBlock>()
+            : state.QueueBlocks.Concat(_matchmaking.Blocks).Where(b => b.IsActive(now)).ToList();
+        _hasTimedBlock = blocks.Any(b => b.Until is not null);
+
+        var rows = blocks.Select(b => new QueueBlockerRow(
+            b.Title,
+            WhoFor(b, state) is { } who ? $"{who}: {b.Detail}" : b.Detail,
+            b.Until is { } until ? FormatLeft(until - now) : null,
+            !b.BlocksQueue)).ToList();
+        if (!rows.SequenceEqual(Blockers))
+            Blockers = rows;
+
         FindMatchHint = state switch
         {
             null => "Loading lobby…",
@@ -314,9 +359,28 @@ public sealed partial class LobbyViewModel : ScreenViewModel
             { LocalPositionsComplete: false } => "Pick your positions to queue.",
             { CanStartSearch: false, LocalMember.IsLeader: false } => "Waiting for the party leader to start.",
             { CanStartSearch: false } => "The party can't queue yet (someone may still need to pick positions).",
+            _ when blocks.Any(b => b.BlocksQueue) => "Sort out what's above to queue.",
             _ => null,
         };
         CanFindMatch = FindMatchHint is null && !IsBusy;
+    }
+
+    /// <summary>"You", a party member's name, or null when the client didn't say who (or it's everyone).</summary>
+    private static string? WhoFor(QueueBlock block, LobbyState? state)
+    {
+        var members = state?.Members ?? [];
+        var hit = block.SummonerId != 0
+            ? members.Where(m => m.SummonerId == block.SummonerId).ToList()
+            : members.Where(m => block.Puuids?.Contains(m.Puuid) == true).ToList();
+        if (hit.Count != 1 || (block.Puuids?.Count ?? 1) > 1)
+            return null;
+        return hit[0].IsLocal ? "You" : hit[0].RiotId?.Split('#')[0];
+    }
+
+    private static string FormatLeft(TimeSpan left)
+    {
+        left = TimeSpan.FromSeconds(Math.Ceiling(Math.Max(0, left.TotalSeconds)));
+        return left.TotalHours >= 1 ? left.ToString(@"h\:mm\:ss") : left.ToString(@"m\:ss");
     }
 
     private PartyMemberRow ToRow(PartyMember member)

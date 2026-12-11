@@ -5,6 +5,7 @@ using LeagueCompanion.App.ViewModels;
 using LeagueCompanion.Core.ChampSelect;
 using LeagueCompanion.Core.Chat;
 using LeagueCompanion.Core.Collection;
+using LeagueCompanion.Core.Loot;
 using LeagueCompanion.Core.GameData;
 using LeagueCompanion.Core.GameModes;
 using LeagueCompanion.Core.Launch;
@@ -67,6 +68,7 @@ internal static class AppHost
         services.AddSingleton<IGameQueuesApi, GameQueuesApi>();
         services.AddSingleton<IRunesApi, RunesApi>();
         services.AddSingleton<ICollectionApi, CollectionApi>();
+        services.AddSingleton<ILootApi, LootApi>();
         services.AddSingleton<IChampionPositionsApi, ChampionPositionsApi>();
         services.AddHostedService<LcuConnectionWorker>();
 
@@ -93,6 +95,7 @@ internal static class AppHost
         services.AddSingleton<ChampSelectService>();
         services.AddSingleton<DraftAutopilot>();
         services.AddSingleton<CollectionService>();
+        services.AddSingleton<LootService>();
         services.AddSingleton<ChampionPositionsService>();
         services.AddSingleton<ChatService>();
         services.AddSingleton<ProfileService>();
@@ -117,6 +120,7 @@ internal static class AppHost
         services.AddSingleton<ChampSelectViewModel>();
         services.AddSingleton<DraftPlanViewModel>();
         services.AddSingleton<CollectionViewModel>();
+        services.AddSingleton<LootViewModel>();
         services.AddSingleton<LaunchViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<ReadyCheckViewModel>();

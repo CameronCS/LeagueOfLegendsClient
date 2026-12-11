@@ -3,6 +3,8 @@ using LeagueCompanion.App.Audio;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.Core.Chat;
+using LeagueCompanion.Core.Gameflow;
+using LeagueCompanion.Core.Lobby;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -92,11 +94,20 @@ public sealed partial class ConversationViewModel(ChatService chat, string id) :
 public sealed partial class ChatViewModel : ViewModelBase
 {
     private readonly ChatService _chat;
+    private readonly GameflowService _gameflow;
+    private readonly LobbyService _lobby;
 
-    public ChatViewModel(ChatService chat)
+    public ChatViewModel(ChatService chat, GameflowService gameflow, LobbyService lobby)
     {
         _chat = chat;
+        _gameflow = gameflow;
+        _lobby = lobby;
+        // Join the party's room as soon as there is one, rather than waiting for someone to talk.
+        _lobby.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
         _chat.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
+        // The client can keep champ select's and the post-game room around after they end, so the room
+        // shown follows the phase rather than whichever rooms still exist.
+        _gameflow.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
         _chat.MessageReceived += (conversation, message) => Dispatcher.UIThread.Post(() => OnMessageReceived(conversation, message));
         SyncFromService();
     }
@@ -149,9 +160,22 @@ public sealed partial class ChatViewModel : ViewModelBase
 
     private void SyncFromService()
     {
-        // The group room shown above friends. The lobby's room can outlive the lobby screen, so champ select's
-        // and the post-game lobby's come first.
-        var room = _chat.ChampSelectRoom ?? _chat.PostGameRoom ?? _chat.LobbyRoom;
+        // The group room for where you are now. Older rooms (champ select after a dodge or the game starting,
+        // post-game after Play Again) can linger in the client's list, so the phase decides, not what exists.
+        var phase = _gameflow.Phase;
+        var partyRoom = _lobby.Lobby?.ChatRoom;
+        if (partyRoom is not null && phase != GameflowPhase.ChampSelect)
+            _ = _chat.EnsureJoinedAsync(partyRoom);
+
+        // This lobby's own room first: an older party's can still be in the list.
+        var lobbyRoom = (partyRoom is null ? null : _chat.Get(partyRoom.Id)) ?? _chat.LobbyRoom;
+        var room = phase switch
+        {
+            GameflowPhase.ChampSelect => _chat.ChampSelectRoom ?? lobbyRoom,
+            GameflowPhase.WaitingForStats or GameflowPhase.PreEndOfGame or GameflowPhase.EndOfGame =>
+                _chat.PostGameRoom ?? lobbyRoom,
+            _ => lobbyRoom,
+        };
         Room = Track(Room, room?.Id);
         RoomTitle = room switch
         {

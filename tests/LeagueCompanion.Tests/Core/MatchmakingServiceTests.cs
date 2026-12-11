@@ -99,6 +99,60 @@ public class MatchmakingServiceTests
     }
 
     [Fact]
+    public void LeaverPenaltyWait_CountsAsQueued()
+    {
+        using var service = CreateService();
+
+        _api.PushSearch(Searching(0) with
+        {
+            IsCurrentlyInQueue = false,
+            SearchState = "Penalized",
+            LowPriorityData = new LowPriorityData { PenaltyTimeRemaining = 60, Reason = "LEAVER_BUSTED" },
+        });
+
+        Assert.NotNull(service.Search);
+        Assert.Equal(TimeSpan.FromSeconds(60), service.Search!.LowPriorityRemaining);
+        Assert.NotNull(service.Search.LowPriorityUntil);
+    }
+
+    [Fact]
+    public void DodgeTimer_IsKeptAfterTheSearchGoes()
+    {
+        using var service = CreateService();
+
+        _api.PushSearch(Searching(0) with
+        {
+            IsCurrentlyInQueue = false,
+            SearchState = "Error",
+            Errors = [new MatchmakingSearchError { ErrorType = "QUEUE_DODGER", PenalizedSummonerId = 42, PenaltyTimeRemaining = 300 }],
+        });
+        _api.PushSearch(null);
+
+        Assert.Null(service.Search);
+        var block = Assert.Single(service.Blocks);
+        Assert.Equal("Dodge timer", block.Title);
+        Assert.Equal(42L, block.SummonerId);
+        Assert.True(block.BlocksQueue);
+        Assert.NotNull(block.Until);
+    }
+
+    [Fact]
+    public void RealSearch_ClearsOldBlocks()
+    {
+        using var service = CreateService();
+
+        _api.PushSearch(Searching(0) with
+        {
+            IsCurrentlyInQueue = false,
+            SearchState = "Error",
+            Errors = [new MatchmakingSearchError { ErrorType = "QUEUE_DODGER", PenaltyTimeRemaining = 300 }],
+        });
+        _api.PushSearch(Searching(3));
+
+        Assert.Empty(service.Blocks);
+    }
+
+    [Fact]
     public void NotInQueueFlag_MeansNoSearch()
     {
         using var service = CreateService();
