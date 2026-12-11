@@ -21,6 +21,9 @@ public enum ThemeMotion
 /// <summary>The animated layer behind everything (see Controls/ThemeBackdrop).</summary>
 public enum BackdropStyle
 {
+    /// <summary>Nothing: a plain, still background. These are the "basic" themes.</summary>
+    None,
+
     /// <summary>A drifting hex grid with a scanning energy sweep and sparks.</summary>
     HexGrid,
 
@@ -32,6 +35,12 @@ public enum BackdropStyle
 
     /// <summary>Drifting aurora light, bokeh and falling snow.</summary>
     Aurora,
+
+    /// <summary>A glowing heat bed along the bottom with embers rising and flickering out.</summary>
+    Embers,
+
+    /// <summary>Soft light washes and tumbling blossom petals drifting down.</summary>
+    Petals,
 }
 
 /// <summary>
@@ -45,6 +54,9 @@ public sealed record ThemePalette
     public required string Tagline { get; init; }
     public required ThemeMotion Motion { get; init; }
     public required BackdropStyle Backdrop { get; init; }
+
+    /// <summary>True for themes with a moving backdrop; false for the basic ones.</summary>
+    public bool IsAnimated => Backdrop != BackdropStyle.None;
 
     // Surfaces, darkest first
     public required Color Ink { get; init; }

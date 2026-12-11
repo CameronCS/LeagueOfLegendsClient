@@ -152,7 +152,74 @@ public sealed class ThemeBackdrop : Control
             case BackdropStyle.Aurora:
                 DrawAurora(context, size, _time, kit);
                 break;
+            case BackdropStyle.Embers:
+                DrawEmbers(context, size, _time, kit);
+                break;
+            case BackdropStyle.Petals:
+                DrawPetals(context, size, _time, kit);
+                break;
         }
+    }
+
+    // ================= Ember: heat bed, rising embers =================
+
+    private static void DrawEmbers(DrawingContext ctx, Size size, double t, Kit kit)
+    {
+        // The forge glow breathing along the bottom edge.
+        var bedHeight = size.Height * 0.5;
+        using (ctx.PushOpacity(0.8 + 0.2 * Math.Sin(t * 0.9) * Math.Sin(t * 0.37 + 1)))
+            ctx.DrawRectangle(kit.HeatBed, null, new Rect(0, size.Height - bedHeight, size.Width, bedHeight));
+
+        foreach (var (mote, i) in kit.Particles.Take(54).Select((p, i) => (p, i)))
+        {
+            var p = Frac(mote.Y + t * (0.018 + mote.Speed * 0.0014)); // 0 at the bed, 1 gone
+            var y = size.Height + 10 - p * (size.Height + 30);
+            var x = mote.X * size.Width + Math.Sin(t * mote.Freq * 1.4 + mote.Phase) * mote.Amp * (0.4 + p) + p * 36;
+            var flicker = 0.55 + 0.45 * Math.Sin(t * (4 + mote.Freq * 6) + mote.Phase);
+            var alpha = Math.Clamp((1 - p) * 1.4, 0, 1) * flicker;
+            if (alpha < 0.03)
+                continue;
+
+            var hot = i % 3 == 0; // a third burn in the energy colour
+            var radius = mote.Size * (1 - 0.6 * p);
+            using (ctx.PushOpacity(alpha))
+            {
+                ctx.DrawEllipse(hot ? kit.EnergyGlow : kit.AccentGlow, null, new Point(x, y), radius * 5, radius * 5);
+                ctx.DrawLine(hot ? kit.EnergyStreak : kit.AccentStreak, new Point(x, y), new Point(x - 3, y + radius * 5));
+                ctx.DrawEllipse(hot ? kit.EnergyBrush : kit.AccentBrush, null, new Point(x, y), radius * 0.7, radius * 0.7);
+            }
+        }
+
+        ctx.DrawRectangle(kit.Vignette, null, new Rect(size));
+    }
+
+    // ================= Sakura: light washes, tumbling petals =================
+
+    private static void DrawPetals(DrawingContext ctx, Size size, double t, Kit kit)
+    {
+        for (var i = 0; i < 2; i++)
+        {
+            var cx = size.Width * (0.5 + 0.4 * Math.Sin(t * (0.02 + i * 0.008) + i * 2.3));
+            var cy = size.Height * (0.4 + 0.35 * Math.Cos(t * (0.016 + i * 0.006) + i * 1.4));
+            var radius = Math.Max(size.Width, size.Height) * (0.38 + 0.08 * i);
+            ctx.DrawEllipse(kit.AuroraBlobs[i], null, new Point(cx, cy), radius, radius * 0.7);
+        }
+
+        foreach (var (petal, i) in kit.Particles.Take(44).Select((p, i) => (p, i)))
+        {
+            var length = 5 + petal.Size * 3.2;
+            var x = Wrap(petal.X * size.Width + t * 7 + Math.Sin(t * petal.Freq + petal.Phase) * petal.Amp * 1.6, size.Width + 60) - 30;
+            var y = Wrap(petal.Y * size.Height + t * (12 + petal.Speed * 0.9), size.Height + 60) - 30;
+
+            // Tumbling: spin, plus a squash as it turns edge-on.
+            var spin = t * (0.5 + petal.Freq) + petal.Phase;
+            var turn = 0.3 + 0.7 * Math.Abs(Math.Cos(t * (0.7 + petal.Freq * 0.5) + petal.Phase));
+            var transform = Matrix.CreateRotation(spin) * Matrix.CreateTranslation(x, y);
+            using (ctx.PushTransform(transform))
+                ctx.DrawEllipse(kit.PetalBrushes[i % kit.PetalBrushes.Length], null, new Point(0, 0), length * 0.5, length * 0.28 * turn);
+        }
+
+        ctx.DrawRectangle(kit.Vignette, null, new Rect(size));
     }
 
     // ================= Hextech: drifting hex grid, scanning sweep, sparks =================
@@ -492,6 +559,18 @@ public sealed class ThemeBackdrop : Control
             ];
             FrostSheen = Linear(new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative),
                 (0, ThemeResources.WithAlpha(theme.Text, 0.05)), (1, ThemeResources.WithAlpha(theme.Text, 0)));
+
+            HeatBed = Linear(new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative),
+                (0, ThemeResources.WithAlpha(theme.GlowA, 0)), (0.6, ThemeResources.WithAlpha(theme.GlowA, 0.07)),
+                (1, ThemeResources.WithAlpha(theme.GlowA, 0.2)));
+            AccentStreak = Pen(theme.Accent, 0.5, 1);
+            EnergyStreak = Pen(theme.Energy, 0.5, 1);
+            PetalBrushes =
+            [
+                Solid(theme.Accent, 0.5),
+                Solid(theme.GlowB, 0.4),
+                Solid(theme.Energy, 0.45),
+            ];
         }
 
         public ThemePalette Theme { get; }
@@ -516,6 +595,10 @@ public sealed class ThemeBackdrop : Control
         public IPen GlitchLinePen { get; }
         public IBrush[] AuroraBlobs { get; }
         public IBrush FrostSheen { get; }
+        public IBrush HeatBed { get; }
+        public IPen AccentStreak { get; }
+        public IPen EnergyStreak { get; }
+        public IBrush[] PetalBrushes { get; }
 
         /// <summary>Horizontal lines every 3 pixels, rebuilt only when the size changes.</summary>
         public StreamGeometry Scanlines(Size size)

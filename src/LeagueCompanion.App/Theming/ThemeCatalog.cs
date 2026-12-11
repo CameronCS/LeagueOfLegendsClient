@@ -223,7 +223,478 @@ public static class ThemeCatalog
         EyebrowTracking = 2.2,
     };
 
-    public static IReadOnlyList<ThemePalette> All { get; } = [HextechNoir, ObsidianLuxe, NeonRift, FrostCrystal];
+    public static ThemePalette EmberForge { get; } = new()
+    {
+        Id = "ember-forge",
+        Name = "Ember Forge",
+        Tagline = "Charred steel, molten orange, rising sparks.",
+        Motion = ThemeMotion.Sharp,
+        Backdrop = BackdropStyle.Embers,
+
+        Ink = C("#0B0605"),
+        SurfaceDeep = C("#120A08"),
+        Surface = C("#180E0B"),
+        SurfaceRaised = C("#201310"),
+        SurfaceHover = C("#2D1B15"),
+        Hairline = C("#33211A"),
+        EdgeHover = C("#573527"),
+        EdgeStrong = C("#744833"),
+
+        Text = C("#FBEFE8"),
+        TextSoft = C("#E3CABC"),
+        Muted = C("#B08F7E"),
+        Dim = C("#8D6D5D"),
+        Faint = C("#715548"),
+
+        Accent = C("#FF7A2F"),
+        AccentDeep = C("#8F3A0E"),
+        AccentFillTop = C("#FFA766"),
+        AccentFillBottom = C("#E5601A"),
+        AccentFillHoverTop = C("#FFBD8A"),
+        AccentFillHoverBottom = C("#F5752F"),
+        AccentPressed = C("#B84A12"),
+        OnAccent = C("#1C0A02"),
+        Energy = C("#FFC857"),
+
+        Azure = C("#5BA8E8"),
+        Crimson = C("#F0455A"),
+        Jade = C("#4CC98A"),
+
+        GlowA = C("#FF7A2F"),
+        GlowB = C("#FFC857"),
+        GlowStrength = 1.2,
+        WindowOpacity = 1,
+
+        ControlRadius = 3,
+        CardRadius = 4,
+        OverlayRadius = 6,
+
+        DisplayFont = $"{Fonts}/ChakraPetch#Chakra Petch",
+        DisplayWeight = FontWeight.Bold,
+        EyebrowWeight = FontWeight.SemiBold,
+        DisplayTracking = 0.5,
+        TitleTracking = 0.2,
+        EyebrowTracking = 2.8,
+    };
+
+    public static ThemePalette VerdantGrove { get; } = new()
+    {
+        Id = "verdant-grove",
+        Name = "Verdant Grove",
+        Tagline = "Deep forest, emerald light, drifting pollen.",
+        Motion = ThemeMotion.Fluid,
+        Backdrop = BackdropStyle.Aurora,
+
+        Ink = C("#050C08"),
+        SurfaceDeep = C("#09130D"),
+        Surface = C("#0D1B13"),
+        SurfaceRaised = C("#12251A"),
+        SurfaceHover = C("#1A3425"),
+        Hairline = C("#1E3A2A"),
+        EdgeHover = C("#33604A"),
+        EdgeStrong = C("#46805F"),
+
+        Text = C("#EEF9F2"),
+        TextSoft = C("#C4E0CF"),
+        Muted = C("#8DB09B"),
+        Dim = C("#6C9279"),
+        Faint = C("#547460"),
+
+        Accent = C("#4FE39A"),
+        AccentDeep = C("#1E7A4B"),
+        AccentFillTop = C("#8DF2BE"),
+        AccentFillBottom = C("#2FC47C"),
+        AccentFillHoverTop = C("#AEF7D0"),
+        AccentFillHoverBottom = C("#47D68E"),
+        AccentPressed = C("#24995F"),
+        OnAccent = C("#02150B"),
+        Energy = C("#D8F56A"),
+
+        Azure = C("#4FB3F0"),
+        Crimson = C("#F0546A"),
+        Jade = C("#4FE39A"),
+
+        GlowA = C("#4FE39A"),
+        GlowB = C("#D8F56A"),
+        GlowStrength = 1.1,
+        WindowOpacity = 1,
+
+        ControlRadius = 8,
+        CardRadius = 12,
+        OverlayRadius = 16,
+
+        DisplayFont = $"{Fonts}/Poppins#Poppins",
+        DisplayWeight = FontWeight.SemiBold,
+        EyebrowWeight = FontWeight.Medium,
+        DisplayTracking = -0.5,
+        TitleTracking = -0.2,
+        EyebrowTracking = 2.2,
+    };
+
+    public static ThemePalette SakuraDusk { get; } = new()
+    {
+        Id = "sakura-dusk",
+        Name = "Sakura Dusk",
+        Tagline = "Plum twilight, soft blossom pink, quiet drift.",
+        Motion = ThemeMotion.Elegant,
+        Backdrop = BackdropStyle.Petals,
+
+        Ink = C("#0C060B"),
+        SurfaceDeep = C("#140A12"),
+        Surface = C("#1B0F18"),
+        SurfaceRaised = C("#241521"),
+        SurfaceHover = C("#321E2D"),
+        Hairline = C("#382233"),
+        EdgeHover = C("#5C3A52"),
+        EdgeStrong = C("#7A4E6D"),
+
+        Text = C("#FFF0F6"),
+        TextSoft = C("#EBCBDB"),
+        Muted = C("#BC93A9"),
+        Dim = C("#997089"),
+        Faint = C("#7A576B"),
+
+        Accent = C("#FF9EC4"),
+        AccentDeep = C("#A84A76"),
+        AccentFillTop = C("#FFC4DB"),
+        AccentFillBottom = C("#F27CAB"),
+        AccentFillHoverTop = C("#FFD6E6"),
+        AccentFillHoverBottom = C("#FA92BB"),
+        AccentPressed = C("#CC5F8C"),
+        OnAccent = C("#240812"),
+        Energy = C("#FFE3B8"),
+
+        Azure = C("#7DB2F0"),
+        Crimson = C("#F0506E"),
+        Jade = C("#79D9AA"),
+
+        GlowA = C("#FF9EC4"),
+        GlowB = C("#B9A0FF"),
+        GlowStrength = 1.0,
+        WindowOpacity = 1,
+
+        ControlRadius = 8,
+        CardRadius = 12,
+        OverlayRadius = 16,
+
+        DisplayFont = $"{Fonts}/Marcellus#Marcellus",
+        DisplayWeight = FontWeight.Normal,
+        EyebrowWeight = FontWeight.Normal,
+        DisplayTracking = 1.4,
+        TitleTracking = 0.5,
+        EyebrowTracking = 3.4,
+    };
+
+    public static ThemePalette AbyssalTide { get; } = new()
+    {
+        Id = "abyssal-tide",
+        Name = "Abyssal Tide",
+        Tagline = "Deep-sea teal, bioluminescent glow, slow currents.",
+        Motion = ThemeMotion.Fluid,
+        Backdrop = BackdropStyle.HexGrid,
+
+        Ink = C("#030A0D"),
+        SurfaceDeep = C("#071218"),
+        Surface = C("#0A1A22"),
+        SurfaceRaised = C("#0F252F"),
+        SurfaceHover = C("#16343F"),
+        Hairline = C("#193A47"),
+        EdgeHover = C("#2A5E70"),
+        EdgeStrong = C("#3A7C91"),
+
+        Text = C("#E9FAFC"),
+        TextSoft = C("#BDE3EA"),
+        Muted = C("#85B2BD"),
+        Dim = C("#648F9B"),
+        Faint = C("#4D7480"),
+
+        Accent = C("#2DE0D0"),
+        AccentDeep = C("#128078"),
+        AccentFillTop = C("#7AF0E4"),
+        AccentFillBottom = C("#1FC0B2"),
+        AccentFillHoverTop = C("#A2F5EC"),
+        AccentFillHoverBottom = C("#35D4C5"),
+        AccentPressed = C("#17978C"),
+        OnAccent = C("#021412"),
+        Energy = C("#7C9CFF"),
+
+        Azure = C("#4DA8FF"),
+        Crimson = C("#FF5A72"),
+        Jade = C("#3DE0A0"),
+
+        GlowA = C("#2DE0D0"),
+        GlowB = C("#7C9CFF"),
+        GlowStrength = 1.2,
+        WindowOpacity = 1,
+
+        ControlRadius = 6,
+        CardRadius = 8,
+        OverlayRadius = 12,
+
+        DisplayFont = $"{Fonts}/Audiowide#Audiowide",
+        DisplayWeight = FontWeight.Normal,
+        EyebrowWeight = FontWeight.Normal,
+        DisplayTracking = 0.5,
+        TitleTracking = 0.3,
+        EyebrowTracking = 2.4,
+    };
+
+    public static ThemePalette Graphite { get; } = new()
+    {
+        Id = "graphite",
+        Name = "Graphite",
+        Tagline = "Plain neutral grey, steel blue. No animation.",
+        Motion = ThemeMotion.Sharp,
+        Backdrop = BackdropStyle.None,
+
+        Ink = C("#0C0D0F"),
+        SurfaceDeep = C("#121316"),
+        Surface = C("#17191D"),
+        SurfaceRaised = C("#1E2126"),
+        SurfaceHover = C("#292D34"),
+        Hairline = C("#2B2F36"),
+        EdgeHover = C("#454B55"),
+        EdgeStrong = C("#5A616D"),
+
+        Text = C("#F0F2F5"),
+        TextSoft = C("#CDD2D9"),
+        Muted = C("#9AA1AC"),
+        Dim = C("#7A818C"),
+        Faint = C("#5F6671"),
+
+        Accent = C("#7FA6D6"),
+        AccentDeep = C("#3F6794"),
+        AccentFillTop = C("#A8C5E8"),
+        AccentFillBottom = C("#6A93C4"),
+        AccentFillHoverTop = C("#BDD4EF"),
+        AccentFillHoverBottom = C("#7FA6D6"),
+        AccentPressed = C("#547DAD"),
+        OnAccent = C("#0A1522"),
+        Energy = C("#D6DCE6"),
+
+        Azure = C("#5BA3EA"),
+        Crimson = C("#E8566A"),
+        Jade = C("#4CC48C"),
+
+        GlowA = C("#7FA6D6"),
+        GlowB = C("#7FA6D6"),
+        GlowStrength = 0.4,
+        WindowOpacity = 1,
+
+        ControlRadius = 4,
+        CardRadius = 6,
+        OverlayRadius = 8,
+
+        DisplayFont = $"{Fonts}/Poppins#Poppins",
+        DisplayWeight = FontWeight.SemiBold,
+        EyebrowWeight = FontWeight.Medium,
+        DisplayTracking = -0.4,
+        TitleTracking = -0.2,
+        EyebrowTracking = 2.0,
+    };
+
+    public static ThemePalette Midnight { get; } = new()
+    {
+        Id = "midnight",
+        Name = "Midnight",
+        Tagline = "Flat navy, clean gold. No animation.",
+        Motion = ThemeMotion.Elegant,
+        Backdrop = BackdropStyle.None,
+
+        Ink = C("#060912"),
+        SurfaceDeep = C("#0A0F1C"),
+        Surface = C("#0F1626"),
+        SurfaceRaised = C("#151E33"),
+        SurfaceHover = C("#1E2A45"),
+        Hairline = C("#212D49"),
+        EdgeHover = C("#36476F"),
+        EdgeStrong = C("#4A5E8C"),
+
+        Text = C("#EDF1FA"),
+        TextSoft = C("#C5CEE3"),
+        Muted = C("#8F9CBA"),
+        Dim = C("#6F7C9C"),
+        Faint = C("#566280"),
+
+        Accent = C("#E6C16A"),
+        AccentDeep = C("#8A6E26"),
+        AccentFillTop = C("#F4D890"),
+        AccentFillBottom = C("#D1A94A"),
+        AccentFillHoverTop = C("#F9E3AB"),
+        AccentFillHoverBottom = C("#E0B95A"),
+        AccentPressed = C("#B08B34"),
+        OnAccent = C("#171103"),
+        Energy = C("#9DB4F0"),
+
+        Azure = C("#5C9DF2"),
+        Crimson = C("#EC5A6C"),
+        Jade = C("#4FCB92"),
+
+        GlowA = C("#E6C16A"),
+        GlowB = C("#9DB4F0"),
+        GlowStrength = 0.4,
+        WindowOpacity = 1,
+
+        ControlRadius = 4,
+        CardRadius = 6,
+        OverlayRadius = 8,
+
+        DisplayFont = $"{Fonts}/Marcellus#Marcellus",
+        DisplayWeight = FontWeight.Normal,
+        EyebrowWeight = FontWeight.Normal,
+        DisplayTracking = 1.2,
+        TitleTracking = 0.4,
+        EyebrowTracking = 3.0,
+    };
+
+    public static ThemePalette CherryBlossom { get; } = new()
+    {
+        Id = "cherry-blossom",
+        Name = "Cherry Blossom",
+        Tagline = "Blush and white petals on warm rosewood.",
+        Motion = ThemeMotion.Fluid,
+        Backdrop = BackdropStyle.Petals,
+
+        Ink = C("#120A0B"),
+        SurfaceDeep = C("#1A0F11"),
+        Surface = C("#221416"),
+        SurfaceRaised = C("#2B191C"),
+        SurfaceHover = C("#3A2226"),
+        Hairline = C("#432A2E"),
+        EdgeHover = C("#6B4048"),
+        EdgeStrong = C("#8A5560"),
+
+        Text = C("#FFF5F5"),
+        TextSoft = C("#F2D6D9"),
+        Muted = C("#C79DA3"),
+        Dim = C("#A27B82"),
+        Faint = C("#82616A"),
+
+        Accent = C("#FFB7C5"),
+        AccentDeep = C("#B8566E"),
+        AccentFillTop = C("#FFD3DC"),
+        AccentFillBottom = C("#F593A9"),
+        AccentFillHoverTop = C("#FFE2E8"),
+        AccentFillHoverBottom = C("#FFA8BA"),
+        AccentPressed = C("#D4728A"),
+        OnAccent = C("#2A0A14"),
+        Energy = C("#FFFFFF"),
+
+        Azure = C("#86B6F0"),
+        Crimson = C("#F25A74"),
+        Jade = C("#86DDB0"),
+
+        GlowA = C("#FFB7C5"),
+        GlowB = C("#FFF0F3"),
+        GlowStrength = 1.2,
+        WindowOpacity = 1,
+
+        ControlRadius = 10,
+        CardRadius = 14,
+        OverlayRadius = 18,
+
+        DisplayFont = $"{Fonts}/Poppins#Poppins",
+        DisplayWeight = FontWeight.Medium,
+        EyebrowWeight = FontWeight.Medium,
+        DisplayTracking = -0.3,
+        TitleTracking = -0.1,
+        EyebrowTracking = 2.4,
+    };
+
+    public static ThemePalette Crimson { get; } = Basic(
+        "crimson", "Crimson", "Flat black and red. No animation.", ThemeMotion.Sharp, "Chakra Petch",
+        ink: "#0E0707", deep: "#150A0A", surface: "#1B0E0E", raised: "#241414", hover: "#331D1D", hairline: "#392222",
+        edgeHover: "#5C3434", edgeStrong: "#7A4545",
+        text: "#F8EEEE", soft: "#E0C8C8", muted: "#B09494", dim: "#8D7070", faint: "#715858",
+        accent: "#E5484D", deepAccent: "#8F1D22", fillTop: "#F27A7E", fillBottom: "#D13A40", onAccent: "#1F0405", energy: "#FFB4A8");
+
+    public static ThemePalette Forest { get; } = Basic(
+        "forest", "Forest", "Flat dark green. No animation.", ThemeMotion.Elegant, "Poppins",
+        ink: "#060A07", deep: "#0A100C", surface: "#0F1711", raised: "#151F18", hover: "#1E2C23", hairline: "#223228",
+        edgeHover: "#37503F", edgeStrong: "#4A6B54",
+        text: "#EEF5F0", soft: "#C8D9CD", muted: "#93AA99", dim: "#728A78", faint: "#586E5E",
+        accent: "#5FBF85", deepAccent: "#27704A", fillTop: "#8ED8AC", fillBottom: "#48A870", onAccent: "#04140A", energy: "#C9E8A0");
+
+    public static ThemePalette Violet { get; } = Basic(
+        "violet", "Violet", "Flat deep purple. No animation.", ThemeMotion.Fluid, "Poppins",
+        ink: "#09060F", deep: "#0F0A18", surface: "#150F21", raised: "#1D152C", hover: "#291E3E", hairline: "#2E2247",
+        edgeHover: "#483670", edgeStrong: "#5E4A8C",
+        text: "#F3EFFB", soft: "#D3C9EA", muted: "#A396C4", dim: "#8176A3", faint: "#645A84",
+        accent: "#A98BFF", deepAccent: "#5B3FB5", fillTop: "#C7B4FF", fillBottom: "#8F6EF2", onAccent: "#120833", energy: "#E0D4FF");
+
+    public static ThemePalette Amber { get; } = Basic(
+        "amber", "Amber", "Flat warm charcoal and amber. No animation.", ThemeMotion.Sharp, "Chakra Petch",
+        ink: "#0C0A07", deep: "#13100B", surface: "#191510", raised: "#221C15", hover: "#2F271D", hairline: "#352C21",
+        edgeHover: "#58493A", edgeStrong: "#74614A",
+        text: "#F8F2E8", soft: "#E0D5C0", muted: "#B0A28A", dim: "#8D806B", faint: "#716654",
+        accent: "#F2A93B", deepAccent: "#8F5C0E", fillTop: "#F8C575", fillBottom: "#DC8F1F", onAccent: "#1D1002", energy: "#FFE08A");
+
+    public static IReadOnlyList<ThemePalette> All { get; } =
+    [
+        Graphite, Midnight, Crimson, Forest, Violet, Amber,
+        HextechNoir, ObsidianLuxe, NeonRift, FrostCrystal, EmberForge, VerdantGrove, SakuraDusk, CherryBlossom, AbyssalTide,
+    ];
+
+    /// <summary>A flat, unanimated theme from its colours; the rest is shared across the basics.</summary>
+    private static ThemePalette Basic(string id, string name, string tagline, ThemeMotion motion, string font,
+        string ink, string deep, string surface, string raised, string hover, string hairline, string edgeHover, string edgeStrong,
+        string text, string soft, string muted, string dim, string faint,
+        string accent, string deepAccent, string fillTop, string fillBottom, string onAccent, string energy) => new()
+    {
+        Id = id,
+        Name = name,
+        Tagline = tagline,
+        Motion = motion,
+        Backdrop = BackdropStyle.None,
+
+        Ink = C(ink),
+        SurfaceDeep = C(deep),
+        Surface = C(surface),
+        SurfaceRaised = C(raised),
+        SurfaceHover = C(hover),
+        Hairline = C(hairline),
+        EdgeHover = C(edgeHover),
+        EdgeStrong = C(edgeStrong),
+
+        Text = C(text),
+        TextSoft = C(soft),
+        Muted = C(muted),
+        Dim = C(dim),
+        Faint = C(faint),
+
+        Accent = C(accent),
+        AccentDeep = C(deepAccent),
+        AccentFillTop = C(fillTop),
+        AccentFillBottom = C(fillBottom),
+        AccentFillHoverTop = Lighten(C(fillTop)),
+        AccentFillHoverBottom = Lighten(C(fillBottom)),
+        AccentPressed = C(deepAccent),
+        OnAccent = C(onAccent),
+        Energy = C(energy),
+
+        Azure = C("#5BA3EA"),
+        Crimson = C("#E8566A"),
+        Jade = C("#4CC48C"),
+
+        GlowA = C(accent),
+        GlowB = C(accent),
+        GlowStrength = 0.4,
+        WindowOpacity = 1,
+
+        ControlRadius = 4,
+        CardRadius = 6,
+        OverlayRadius = 8,
+
+        DisplayFont = $"{Fonts}/{font.Replace(" ", "")}#{font}",
+        DisplayWeight = font == "Poppins" ? FontWeight.SemiBold : FontWeight.Bold,
+        EyebrowWeight = FontWeight.Medium,
+        DisplayTracking = font == "Poppins" ? -0.4 : 0.4,
+        TitleTracking = font == "Poppins" ? -0.2 : 0.2,
+        EyebrowTracking = 2.4,
+    };
+
+    private static Color Lighten(Color c) => Color.FromRgb(
+        (byte)(c.R + (255 - c.R) * 0.2), (byte)(c.G + (255 - c.G) * 0.2), (byte)(c.B + (255 - c.B) * 0.2));
 
     public static ThemePalette Default => HextechNoir;
 

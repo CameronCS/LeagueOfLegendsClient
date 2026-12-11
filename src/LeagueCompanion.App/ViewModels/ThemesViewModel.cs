@@ -22,6 +22,14 @@ public sealed partial class ThemesViewModel : ViewModelBase
         _settings = settings;
         _sounds = sounds;
         Cards = ThemeCatalog.All.Select(t => new ThemeCard(t)).ToList();
+        Filters =
+        [
+            new ThemeFilterOption(ThemeFilter.All, "All"),
+            new ThemeFilterOption(ThemeFilter.Basic, "Basic"),
+            new ThemeFilterOption(ThemeFilter.Animated, "Animated"),
+        ];
+        _selectedFilter = Filters[0];
+        VisibleCards = Cards;
         SoundLevels =
         [
             new SoundLevelOption(SoundLevel.Full, "Everything", "Hovers and clicks too"),
@@ -46,6 +54,34 @@ public sealed partial class ThemesViewModel : ViewModelBase
     public IReadOnlyList<ThemeCard> Cards { get; }
 
     public IReadOnlyList<SoundLevelOption> SoundLevels { get; }
+
+    public IReadOnlyList<ThemeFilterOption> Filters { get; }
+
+    /// <summary>The cards that pass the Basic / Animated filter.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<ThemeCard> VisibleCards { get; set; }
+
+    private ThemeFilterOption _selectedFilter;
+
+    public ThemeFilterOption SelectedFilter
+    {
+        get => _selectedFilter;
+        set
+        {
+            // A ListBox clears its selection while it rebuilds; keep the last real choice.
+            if (value is null || value == _selectedFilter)
+                return;
+
+            _selectedFilter = value;
+            VisibleCards = Cards.Where(c => value.Filter switch
+            {
+                ThemeFilter.Basic => !c.Theme.IsAnimated,
+                ThemeFilter.Animated => c.Theme.IsAnimated,
+                _ => true,
+            }).ToList();
+            OnPropertyChanged();
+        }
+    }
 
     public ThemePalette Current => _themes.Current;
 
@@ -121,6 +157,10 @@ public sealed partial class ThemesViewModel : ViewModelBase
 
 public sealed record SoundLevelOption(SoundLevel Level, string Name, string Detail);
 
+public enum ThemeFilter { All, Basic, Animated }
+
+public sealed record ThemeFilterOption(ThemeFilter Filter, string Name);
+
 /// <summary>
 /// One theme on the Themes screen. Its brushes are built from that theme's palette (not the app's resources),
 /// so every card previews its own look whatever theme is active.
@@ -175,6 +215,8 @@ public sealed partial class ThemeCard : ObservableObject
     };
 
     public bool IsSeeThrough => Theme.WindowOpacity < 1;
+
+    public string KindText => Theme.IsAnimated ? "animated" : "basic";
 
     public IBrush Window { get; }
     public IBrush Header { get; }
