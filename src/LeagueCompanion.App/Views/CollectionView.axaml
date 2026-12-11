@@ -249,7 +249,7 @@
                                         </Border>
                                         <Border Classes="badge azure" HorizontalAlignment="Center" VerticalAlignment="Top"
                                                 Margin="0,-6,0,0" Background="{DynamicResource GlassBrush}" IsVisible="{Binding IsFreeOnly}">
-                                            <TextBlock Text="FREE" />
+                                            <TextBlock Text="{Binding BadgeText}" />
                                         </Border>
                                     </Panel>
                                     <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="13" HorizontalAlignment="Center"

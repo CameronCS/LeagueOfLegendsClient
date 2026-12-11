@@ -21,10 +21,16 @@ public sealed class CollectionChampionTile(CollectionChampion champion, RemoteIm
 
     public bool IsOwned => Champion.Owned;
 
-    /// <summary>Free this week and not owned: playable, so not greyed, but marked.</summary>
-    public bool IsFreeOnly => Champion.FreeToPlay && !Champion.Owned;
+    /// <summary>Playable without owning it (Game Pass, or free this week): not greyed, but marked.</summary>
+    public bool IsFreeOnly => (Champion.FreeToPlay || Champion.GamePass) && !Champion.Owned;
 
-    public bool IsDimmed => !Champion.Owned && !Champion.FreeToPlay;
+    /// <summary>The badge over a playable-but-unowned champion.</summary>
+    public string BadgeText => Champion.GamePass ? "GAME PASS" : "FREE";
+
+    /// <summary>Not owned and not playable any other way: what's left to buy.</summary>
+    public bool IsUnowned => !Champion.Owned && !Champion.GamePass;
+
+    public bool IsDimmed => !Champion.Owned && !Champion.FreeToPlay && !Champion.GamePass;
 
     public bool HasMastery => Champion.MasteryLevel > 0;
 
@@ -32,6 +38,7 @@ public sealed class CollectionChampionTile(CollectionChampion champion, RemoteIm
 
     public string StatusText => Champion.Owned
         ? Champion.MasteryPoints > 0 ? $"{Champion.MasteryPoints:N0} pts" : "Owned"
+        : Champion.GamePass ? "Game Pass"
         : Champion.FreeToPlay ? "Free this week" : "Not owned";
 }
 
@@ -562,7 +569,8 @@ public sealed partial class CollectionViewModel : ViewModelBase
         tiles = SelectedOwnership?.Key switch
         {
             "owned" => tiles.Where(t => t.IsOwned),
-            "unowned" => tiles.Where(t => !t.IsOwned),
+            // Game Pass champions are playable, so they're not on the buy list.
+            "unowned" => tiles.Where(t => t.IsUnowned),
             _ => tiles,
         };
         tiles = SelectedSort?.Key switch

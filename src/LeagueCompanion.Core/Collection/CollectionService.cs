@@ -19,7 +19,8 @@ public sealed record CollectionChampion(
     bool FreeToPlay,
     int MasteryLevel,
     long MasteryPoints,
-    DateTimeOffset? LastPlayed);
+    DateTimeOffset? LastPlayed,
+    bool GamePass = false);
 
 /// <param name="Owned">Null when ownership couldn't be loaded (the skin is still shown).</param>
 public sealed record CollectionSkin(
@@ -263,7 +264,8 @@ public sealed class CollectionService(
                     FreeToPlay: o?.FreeToPlay == true,
                     m?.ChampionLevel ?? 0,
                     m?.ChampionPoints ?? 0,
-                    m is { LastPlayTime: > 0 } ? DateTimeOffset.FromUnixTimeMilliseconds(m.LastPlayTime) : null);
+                    m is { LastPlayTime: > 0 } ? DateTimeOffset.FromUnixTimeMilliseconds(m.LastPlayTime) : null,
+                    GamePass: o?.Ownership?.XboxGPReward == true);
             })
             .OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
