@@ -48,9 +48,15 @@ internal static class AppHost
             new JsonSettingsStore(JsonSettingsStore.DefaultPath, sp.GetRequiredService<ILogger<JsonSettingsStore>>()));
 
         // Lcu
-        services.AddSingleton(sp => new LcuOptions
+        services.AddSingleton(sp =>
         {
-            LockfilePath = sp.GetRequiredService<ISettingsStore>().Current.LockfilePath,
+            var configuredPath = sp.GetRequiredService<ISettingsStore>().Current.LockfilePath;
+            return new LcuOptions
+            {
+                LockfilePath = configuredPath == LcuOptions.DefaultLockfilePath
+                    ? LcuOptions.ResolveDefaultLockfilePath()
+                    : configuredPath,
+            };
         });
         services.AddSingleton<LcuClient>();
         services.AddSingleton<ILcuConnection>(sp => sp.GetRequiredService<LcuClient>());

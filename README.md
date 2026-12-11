@@ -51,7 +51,7 @@ It runs alongside the official client and talks to it through the client's local
 
 - Windows 10 or 11.
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download).
-- League of Legends installed. The app finds the client through its `lockfile`, in `C:\Riot Games\League of Legends` by default.
+- League of Legends installed. The app discovers the game install from Riot's install manifest and follows its `lockfile`; a default install path is used only if discovery is unavailable.
 
 ## Getting started
 

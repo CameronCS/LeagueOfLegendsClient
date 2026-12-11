@@ -1,6 +1,7 @@
 using LeagueCompanion.Core.Launch;
 using LeagueCompanion.Core.Settings;
 using LeagueCompanion.Lcu;
+using LeagueCompanion.Lcu.Connection;
 using LeagueCompanion.Lcu.Launch;
 using LeagueCompanion.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -220,6 +221,46 @@ public class LaunchServiceTests
         Assert.Equal(1, _launcher.LaunchCalls);
         Assert.True(service.IsLaunchPending);
         Assert.Equal(LaunchState.NeedsSignIn, service.State);
+    }
+
+    [Fact]
+    public void FindLockfilePath_UsesLeagueInstallFromRiotManifest()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "LeagueCompanionTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var installDirectory = Path.Combine(directory, "Custom Riot Install", "League of Legends");
+        Directory.CreateDirectory(installDirectory);
+        File.WriteAllText(Path.Combine(installDirectory, "LeagueClient.exe"), "");
+        var manifestPath = Path.Combine(directory, "RiotClientInstalls.json");
+        File.WriteAllText(manifestPath, $$"""
+            { "associated_client": { "{{installDirectory.Replace("\\", "/")}}/": "unused" } }
+            """);
+
+        try
+        {
+            Assert.Equal(Path.Combine(installDirectory, "lockfile"),
+                LeagueClientInstallLocator.FindLockfilePath(manifestPath));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void FindLockfilePath_WithoutLeagueInstall_ReturnsNull()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "{ \"associated_client\": {} }");
+
+            Assert.Null(LeagueClientInstallLocator.FindLockfilePath(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]
