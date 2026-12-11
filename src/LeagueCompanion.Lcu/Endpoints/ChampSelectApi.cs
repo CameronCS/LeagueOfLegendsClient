@@ -23,8 +23,12 @@ public interface IChampSelectApi
 
     Task<LcuResult> SetSkinAsync(int skinId, CancellationToken ct = default);
 
-    /// <summary>Lane swaps: <paramref name="action"/> is "request", "accept", "decline" or "cancel".</summary>
-    Task<LcuResult> PositionSwapAsync(long swapId, string action, CancellationToken ct = default);
+    /// <summary>
+    /// Swaps with a teammate. <paramref name="kind"/> is the session collection: "position-swaps" (lanes),
+    /// "pick-order-swaps" (who picks when) or "trades" (champions). <paramref name="action"/> is "request",
+    /// "accept", "decline" or "cancel".
+    /// </summary>
+    Task<LcuResult> SwapAsync(string kind, long swapId, string action, CancellationToken ct = default);
 
     /// <summary>Custom games: the host sends everyone back to the custom lobby.</summary>
     Task<LcuResult> CancelCustomChampSelectAsync(CancellationToken ct = default);
@@ -96,6 +100,6 @@ public sealed class ChampSelectApi : IChampSelectApi
     public Task<LcuResult> SetSkinAsync(int skinId, CancellationToken ct = default) =>
         _client.SendAsync(HttpMethod.Patch, $"{Base}/session/my-selection", new { selectedSkinId = skinId }, ct);
 
-    public Task<LcuResult> PositionSwapAsync(long swapId, string action, CancellationToken ct = default) =>
-        _client.SendAsync(HttpMethod.Post, $"{Base}/session/position-swaps/{swapId}/{action}", ct: ct);
+    public Task<LcuResult> SwapAsync(string kind, long swapId, string action, CancellationToken ct = default) =>
+        _client.SendAsync(HttpMethod.Post, $"{Base}/session/{kind}/{swapId}/{action}", ct: ct);
 }

@@ -13,18 +13,45 @@ using LeagueCompanion.Core.Summoner;
 
 namespace LeagueCompanion.App.ViewModels;
 
-/// <param name="Swap">Allies only: the lane swap the client offers with this player, if any.</param>
+/// <summary>A swap button on a teammate: ask for it, or (once asked) cancel it.</summary>
+public sealed record SwapOption(LaneSwap Swap)
+{
+    public bool IsSent => Swap.State == LaneSwapState.Sent;
+
+    public string Label => (IsSent ? "✕ " : "") + Swap.Kind switch
+    {
+        SwapKind.PickOrder => "⇅ Order",
+        SwapKind.Champion => "⇄ Trade",
+        _ => "⇄ Lane",
+    };
+
+    public string Tip => (IsSent ? "Cancel: " : "Ask to ") + Swap.Kind switch
+    {
+        SwapKind.PickOrder => "swap pick order",
+        SwapKind.Champion => "trade champions",
+        _ => "swap assigned lanes",
+    };
+}
+
+/// <param name="Swaps">Allies only: the swaps (lane, pick order, champion) the client offers with this player.</param>
 public sealed record TeamSlotRow(
     string Name, string PositionText, ChampionTile? Champion, bool IsLocked, bool IsPicking, bool IsLocal,
-    LaneSwap? Swap = null, Geometry? PositionIcon = null)
+    IReadOnlyList<SwapOption>? Swaps = null, Geometry? PositionIcon = null)
 {
     public bool HasPosition => PositionText.Length > 0;
 
+    public bool HasSwaps => Swaps is { Count: > 0 };
+
+    // The swap list is compared by content, so a push that changes nothing doesn't rebuild the row.
+    public bool Equals(TeamSlotRow? other) =>
+        other is not null && Name == other.Name && PositionText == other.PositionText
+        && Equals(Champion, other.Champion) && IsLocked == other.IsLocked && IsPicking == other.IsPicking
+        && IsLocal == other.IsLocal && ReferenceEquals(PositionIcon, other.PositionIcon)
+        && (Swaps ?? []).SequenceEqual(other.Swaps ?? []);
+
+    public override int GetHashCode() => HashCode.Combine(Name, PositionText, Champion, IsLocked, IsPicking, IsLocal, Swaps?.Count);
+
     public string ChampionName => Champion?.Name ?? (IsPicking ? "Picking…" : "");
-
-    public bool CanRequestSwap => Swap?.State == LaneSwapState.Available;
-
-    public bool IsSwapSent => Swap?.State == LaneSwapState.Sent;
 
     /// <summary>Hovers and planning intents are drawn faded until locked.</summary>
     public double ChampionOpacity => IsLocked ? 1 : 0.45;
@@ -345,6 +372,10 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
     [ObservableProperty]
     public partial string? IncomingSwapText { get; set; }
 
+    /// <summary>The toast's badge: "LANE SWAP", "PICK ORDER" or "TRADE".</summary>
+    [ObservableProperty]
+    public partial string IncomingSwapKind { get; set; } = "LANE SWAP";
+
     private LaneSwap? _incomingSwap;
 
     /// <summary>The "YOUR TURN" banner: shown for a couple of seconds when my pick or ban starts, then removed.</summary>
@@ -452,24 +483,20 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         _ = RunActionAsync(() => _champSelect.SetSkinAsync(value.Id), "Couldn't change chroma");
     }
 
+    /// <summary>Asks a teammate for a swap, or takes back one I already asked for.</summary>
     [RelayCommand]
-    private Task RequestSwapAsync(TeamSlotRow row) => row.Swap is { } swap
-        ? RunActionAsync(() => _champSelect.LaneSwapAsync(swap.Id, LaneSwapAction.Request), "Couldn't ask to swap lanes")
-        : Task.CompletedTask;
-
-    [RelayCommand]
-    private Task CancelSwapAsync(TeamSlotRow row) => row.Swap is { } swap
-        ? RunActionAsync(() => _champSelect.LaneSwapAsync(swap.Id, LaneSwapAction.Cancel), "Couldn't cancel the swap")
-        : Task.CompletedTask;
+    private Task ToggleSwapAsync(SwapOption option) => RunActionAsync(
+        () => _champSelect.SwapAsync(option.Swap, option.IsSent ? LaneSwapAction.Cancel : LaneSwapAction.Request),
+        option.IsSent ? "Couldn't cancel the swap" : "Couldn't ask for the swap");
 
     [RelayCommand]
     private Task AcceptSwapAsync() => _incomingSwap is { } swap
-        ? RunActionAsync(() => _champSelect.LaneSwapAsync(swap.Id, LaneSwapAction.Accept), "Couldn't accept the swap")
+        ? RunActionAsync(() => _champSelect.SwapAsync(swap, LaneSwapAction.Accept), "Couldn't accept the swap")
         : Task.CompletedTask;
 
     [RelayCommand]
     private Task DeclineSwapAsync() => _incomingSwap is { } swap
-        ? RunActionAsync(() => _champSelect.LaneSwapAsync(swap.Id, LaneSwapAction.Decline), "Couldn't decline the swap")
+        ? RunActionAsync(() => _champSelect.SwapAsync(swap, LaneSwapAction.Decline), "Couldn't decline the swap")
         : Task.CompletedTask;
 
     [RelayCommand]
@@ -614,7 +641,14 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
             IsAutopilotGame = state is not null && DraftAutopilot.RunsIn(state);
 
             MyTeam = Ui.Reuse(MyTeam, state is { } current
-                ? current.MyTeam.Select(s => ToRow(s) with { Swap = s.IsLocal ? null : current.SwapWith(s.CellId) }).ToList()
+                ? current.MyTeam.Select(s => ToRow(s) with
+                {
+                    Swaps = s.IsLocal
+                        ? null
+                        : current.SwapsWith(s.CellId)
+                            .Where(w => w.State is LaneSwapState.Available or LaneSwapState.Sent)
+                            .Select(w => new SwapOption(w)).ToList(),
+                }).ToList()
                 : []);
             SyncIncomingSwap(state);
             TheirTeam = Ui.Reuse(TheirTeam, state?.TheirTeam.Select(ToRow).ToList() ?? []);
@@ -686,11 +720,28 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         }
 
         var from = state.MyTeam.FirstOrDefault(s => s.CellId == _incomingSwap.CellId);
-        var theirLane = from is null || from.Position == Position.Unselected ? null : Positions.DisplayName(from.Position);
         var who = from?.Name ?? "A teammate";
-        IncomingSwapText = theirLane is null
-            ? $"{who} wants to swap lanes with you."
-            : $"{who} wants to swap lanes. You'd play {theirLane}.";
+        switch (_incomingSwap.Kind)
+        {
+            case SwapKind.PickOrder:
+                IncomingSwapKind = "PICK ORDER";
+                IncomingSwapText = $"{who} wants to swap pick order with you.";
+                break;
+            case SwapKind.Champion:
+                var theirs = TileFor(from?.ChampionId ?? 0)?.Name;
+                IncomingSwapKind = "TRADE";
+                IncomingSwapText = theirs is null
+                    ? $"{who} wants to trade champions with you."
+                    : $"{who} wants to trade champions. You'd get {theirs}.";
+                break;
+            default:
+                var theirLane = from is null || from.Position == Position.Unselected ? null : Positions.DisplayName(from.Position);
+                IncomingSwapKind = "LANE SWAP";
+                IncomingSwapText = theirLane is null
+                    ? $"{who} wants to swap lanes with you."
+                    : $"{who} wants to swap lanes. You'd play {theirLane}.";
+                break;
+        }
     }
 
     private void SyncRunes()

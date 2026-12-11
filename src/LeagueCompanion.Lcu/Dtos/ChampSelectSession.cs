@@ -29,6 +29,12 @@ public sealed record ChampSelectSession
     /// <summary>One entry per teammate I could swap assigned positions with.</summary>
     public List<ChampSelectSwap>? PositionSwaps { get; init; }
 
+    /// <summary>Swaps of who picks when.</summary>
+    public List<ChampSelectSwap>? PickOrderSwaps { get; init; }
+
+    /// <summary>Champion trades with teammates, once picks are made.</summary>
+    public List<ChampSelectSwap>? Trades { get; init; }
+
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? AdditionalData { get; init; }
 }

@@ -33,9 +33,27 @@ public enum LaneSwapState
     Received,
 }
 
-/// <summary>A possible lane swap with the teammate in <paramref name="CellId"/>.</summary>
-public sealed record LaneSwap(long Id, long CellId, LaneSwapState State)
+public enum SwapKind
 {
+    /// <summary>Assigned lanes.</summary>
+    Position,
+    /// <summary>Who picks when.</summary>
+    PickOrder,
+    /// <summary>Champions, after picking.</summary>
+    Champion,
+}
+
+/// <summary>A possible swap (lane, pick order or champion) with the teammate in <paramref name="CellId"/>.</summary>
+public sealed record LaneSwap(long Id, long CellId, LaneSwapState State, SwapKind Kind = SwapKind.Position)
+{
+    /// <summary>The session collection this kind of swap lives in, which is also its endpoint's path segment.</summary>
+    public string Collection => Kind switch
+    {
+        SwapKind.PickOrder => "pick-order-swaps",
+        SwapKind.Champion => "trades",
+        _ => "position-swaps",
+    };
+
     internal static LaneSwapState Parse(string? state) => state?.ToUpperInvariant() switch
     {
         "AVAILABLE" => LaneSwapState.Available,
@@ -79,7 +97,11 @@ public sealed record ChampSelectState(
     public TeamSlot? Me => MyTeam.FirstOrDefault(s => s.IsLocal);
 
     /// <summary>The swap with the teammate in <paramref name="cellId"/>, if the client offers one.</summary>
-    public LaneSwap? SwapWith(long cellId) => LaneSwaps?.FirstOrDefault(s => s.CellId == cellId);
+    public LaneSwap? SwapWith(long cellId) =>
+        LaneSwaps?.FirstOrDefault(s => s.CellId == cellId && s.Kind == SwapKind.Position);
+
+    /// <summary>Every kind of swap (lane, pick order, champion) with the teammate in <paramref name="cellId"/>.</summary>
+    public IReadOnlyList<LaneSwap> SwapsWith(long cellId) => LaneSwaps?.Where(s => s.CellId == cellId).ToList() ?? [];
 
     /// <summary>A teammate asking me to swap lanes, if any.</summary>
     public LaneSwap? IncomingSwap => LaneSwaps?.FirstOrDefault(s => s.State == LaneSwapState.Received);
@@ -116,8 +138,14 @@ public sealed record ChampSelectState(
             FindMyAction(actions, local, ParsePhase(timer?.Phase)),
             session.AllowSkinSelection,
             session.IsCustomGame,
-            (session.PositionSwaps ?? []).Select(s => new LaneSwap(s.Id, s.CellId, LaneSwap.Parse(s.State))).ToList());
+            Swaps(session.PositionSwaps, SwapKind.Position)
+                .Concat(Swaps(session.PickOrderSwaps, SwapKind.PickOrder))
+                .Concat(Swaps(session.Trades, SwapKind.Champion))
+                .ToList());
     }
+
+    private static IEnumerable<LaneSwap> Swaps(List<ChampSelectSwap>? swaps, SwapKind kind) =>
+        (swaps ?? []).Select(s => new LaneSwap(s.Id, s.CellId, LaneSwap.Parse(s.State), kind));
 
     internal static ChampSelectPhase ParsePhase(string? phase) => phase switch
     {

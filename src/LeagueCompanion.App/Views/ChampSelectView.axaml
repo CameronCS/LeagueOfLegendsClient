@@ -383,6 +383,10 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Azure40}" />
             <Setter Property="Foreground" Value="{DynamicResource AzureBrush}" />
         </Style>
+        <!-- A swap I've asked for (click to cancel) pulses -->
+        <Style Selector="Button.swap.sent">
+            <Setter Property="BorderBrush" Value="{DynamicResource AzureBrush}" />
+        </Style>
         <Style Selector="Button.swap:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource Azure20}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AzureBrush}" />
@@ -491,19 +495,17 @@
                                 <TextBlock Text="{Binding Name}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <!-- Lane swap sits at the right edge, centred, so it never clips under the text -->
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4" Margin="8,0,0,0">
-                                <Button Classes="swap" Content="&#x21C4; Swap" HorizontalAlignment="Right"
-                                        IsVisible="{Binding CanRequestSwap}" ToolTip.Tip="Ask to swap assigned lanes"
-                                        Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).RequestSwapCommand}"
-                                        CommandParameter="{Binding}" />
-                                <StackPanel Spacing="3" IsVisible="{Binding IsSwapSent}">
-                                    <TextBlock Text="Asked…" FontSize="11" Foreground="{DynamicResource AzureBrush}"
-                                               HorizontalAlignment="Right" Classes="pulse" />
-                                    <Button Classes="swap" Content="Cancel" HorizontalAlignment="Right"
-                                            Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).CancelSwapCommand}"
-                                            CommandParameter="{Binding}" />
-                                </StackPanel>
-                            </StackPanel>
+                            <ItemsControl Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0"
+                                          ItemsSource="{Binding Swaps}" IsVisible="{Binding HasSwaps}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:SwapOption">
+                                        <Button Classes="swap" Classes.sent="{Binding IsSent}" Content="{Binding Label}"
+                                                ToolTip.Tip="{Binding Tip}" HorizontalAlignment="Stretch" Margin="0,1"
+                                                Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).ToggleSwapCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </Grid>
                     </Panel>
                 </Border>
@@ -791,7 +793,7 @@
                         fx:Reveal.OnShow="True">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <Border Classes="badge azure" VerticalAlignment="Center">
-                            <TextBlock Text="LANE SWAP" />
+                            <TextBlock Text="{Binding IncomingSwapKind}" />
                         </Border>
                         <TextBlock Text="{Binding IncomingSwapText}" VerticalAlignment="Center" MaxWidth="300"
                                    TextWrapping="Wrap" FontWeight="SemiBold" />

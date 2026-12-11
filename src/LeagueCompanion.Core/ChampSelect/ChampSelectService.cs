@@ -127,9 +127,10 @@ public sealed class ChampSelectService : IDisposable
 
     public Task<LcuResult> SetSkinAsync(int skinId) => LogFailure(_api.SetSkinAsync(skinId), "set skin");
 
-    /// <summary>Asks a teammate to swap lanes, answers their request, or takes mine back.</summary>
-    public Task<LcuResult> LaneSwapAsync(long swapId, LaneSwapAction action) =>
-        LogResult(_api.PositionSwapAsync(swapId, action.ToString().ToLowerInvariant()), $"lane swap {action} on swap {swapId}");
+    /// <summary>Asks a teammate to swap (lane, pick order or champion), answers their request, or takes mine back.</summary>
+    public Task<LcuResult> SwapAsync(LaneSwap swap, LaneSwapAction action) =>
+        LogResult(_api.SwapAsync(swap.Collection, swap.Id, action.ToString().ToLowerInvariant()),
+            $"{swap.Kind} swap {action} on swap {swap.Id}");
 
     /// <summary>
     /// Leaves a custom game's champ select. Customs run on team builder like matchmade games, so this uses
@@ -184,7 +185,16 @@ public sealed class ChampSelectService : IDisposable
         {
             started = State is null && session is not null;
             var previousAction = State?.MyAction;
+            var previousSwaps = State?.LaneSwaps;
             State = session is null ? null : ChampSelectState.FromSession(session);
+
+            // Swap requests are the least-verified part of the session, so record what the client sends.
+            var interesting = State?.LaneSwaps?.Where(s => s.State is LaneSwapState.Sent or LaneSwapState.Received).ToList();
+            var before = previousSwaps?.Where(s => s.State is LaneSwapState.Sent or LaneSwapState.Received).ToList();
+            if (interesting is { Count: > 0 } && !interesting.SequenceEqual(before ?? []))
+                _logger.LogInformation("Swaps in play: {Swaps}", string.Join("; ", interesting));
+            else if (interesting is null or { Count: 0 } && before is { Count: > 0 })
+                _logger.LogInformation("Swap requests cleared");
             Status = FeatureStatus.Available;
 
             if (State is null)

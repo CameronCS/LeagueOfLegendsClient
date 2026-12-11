@@ -310,9 +310,13 @@ internal sealed class FakeChampSelectApi : IChampSelectApi
 
     public List<(long SwapId, string Action)> PositionSwaps { get; } = [];
 
-    public Task<LcuResult> PositionSwapAsync(long swapId, string action, CancellationToken ct = default)
+    public List<(string Kind, long SwapId, string Action)> Swaps { get; } = [];
+
+    public Task<LcuResult> SwapAsync(string kind, long swapId, string action, CancellationToken ct = default)
     {
-        PositionSwaps.Add((swapId, action));
+        Swaps.Add((kind, swapId, action));
+        if (kind == "position-swaps")
+            PositionSwaps.Add((swapId, action));
         return Task.FromResult(NextActionResult);
     }
 

@@ -168,6 +168,22 @@ public class ChampSelectServiceTests
     }
 
     [Fact]
+    public void FromSession_ReadsPickOrderSwapsAndTrades()
+    {
+        var state = ChampSelectState.FromSession(new ChampSelectSession
+        {
+            MyTeam = [new ChampSelectPlayer { CellId = 1 }, new ChampSelectPlayer { CellId = 2 }],
+            PickOrderSwaps = [new ChampSelectSwap { Id = 3, CellId = 2, State = "RECEIVED" }],
+            Trades = [new ChampSelectSwap { Id = 4, CellId = 2, State = "AVAILABLE" }],
+        });
+
+        Assert.Equal(SwapKind.PickOrder, state.IncomingSwap?.Kind);
+        Assert.Equal("pick-order-swaps", state.IncomingSwap?.Collection);
+        Assert.Equal(2, state.SwapsWith(2).Count);
+        Assert.Equal("trades", state.SwapsWith(2).Single(s => s.Kind == SwapKind.Champion).Collection);
+    }
+
+    [Fact]
     public void BuildChampions_SkipsNonePlaceholderAndMarksAvailability()
     {
         var champions = GameDataService.BuildChampions(

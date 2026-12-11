@@ -227,8 +227,27 @@ public sealed class ChatService : IDisposable
         if (result.IsSuccess)
             _logger.LogInformation("Sent a {Type} message to {Kind} conversation", type, conversation.Kind);
         else
+        {
             _logger.LogWarning("Couldn't send a {Type} message to {Kind} conversation: {Error}", type, conversation.Kind, result.Error);
+            return await ExplainSendFailureAsync(conversation, result.Error);
+        }
+
         return result;
+    }
+
+    // The client's own error body is often empty ("Error response for POST /chat/v5/messages:"), so say what it means.
+    private async Task<LcuResult> ExplainSendFailureAsync(Conversation conversation, LcuError error)
+    {
+        if (conversation.Kind != ConversationKind.Direct && error.Kind == LcuErrorKind.HttpError)
+        {
+            // A room closes when someone dodges or the game starts. Re-read the list so a dead room stops being offered.
+            await RefreshAsync();
+            return new LcuError(LcuErrorKind.HttpError, "That chat has closed (someone left, or champ select ended).", error.StatusCode);
+        }
+
+        return string.IsNullOrWhiteSpace(error.Message) || error.Message.TrimEnd().EndsWith(':')
+            ? new LcuError(error.Kind, "The League client refused the message.", error.StatusCode)
+            : error;
     }
 
     public void Dispose()
