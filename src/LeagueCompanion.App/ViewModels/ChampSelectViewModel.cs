@@ -603,7 +603,7 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
             : skin.OwnedChromas.Select(c => new ChromaOption(c.Id, c.Name, SkinOption.SwatchFor(c.Colors)))
                 .Prepend(new ChromaOption(skin.Id, "No chroma", new SolidColorBrush(Color.Parse("#2A3346"))))
                 .ToList();
-        return new SkinOption(skin.Id, skin.Name, _images.Shared(skin.TilePath), skin.SplashPath, chromas);
+        return new SkinOption(skin.Id, skin.Name, _images.Shared(skin.TilePath, evictable: true), skin.SplashPath, chromas);
     }
 
     private void UpdateSplash(SkinOption? skin)
@@ -612,7 +612,7 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         var path = skin?.SplashPath
             ?? (championId > 0 ? $"/lol-game-data/assets/v1/champion-splashes/{championId}/{championId}000.jpg" : null);
         // Shared images are cached per path, so re-setting the same one doesn't reload it.
-        Splash = _images.Shared(path);
+        Splash = _images.Shared(path, evictable: true);
     }
 
     private void SyncIncomingSwap(ChampSelectState? state)

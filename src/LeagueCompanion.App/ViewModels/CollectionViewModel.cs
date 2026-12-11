@@ -205,9 +205,11 @@ public sealed partial class CollectionGridViewModel(
 
     private CollectionItemTile Tile(CollectionItem item)
     {
+        // Asked for every time the tile is shown: its image may have been evicted since, and this reloads it.
+        var image = images.Shared(item.ImagePath, evictable: true);
         if (!_tiles.TryGetValue(item.Id, out var tile))
         {
-            tile = new CollectionItemTile(item, images.Shared(item.ImagePath)) { IsCurrent = item.Id == _currentIconId };
+            tile = new CollectionItemTile(item, image) { IsCurrent = item.Id == _currentIconId };
             _tiles[item.Id] = tile;
         }
 
@@ -530,7 +532,7 @@ public sealed partial class CollectionViewModel : ViewModelBase
         ErrorMessage = null;
         var details = result.Value;
         ChampionTitle = details.Title;
-        ChampionSkins = details.Skins.Select(s => new SkinTile(s, images.Shared(s.TilePath))).ToList();
+        ChampionSkins = details.Skins.Select(s => new SkinTile(s, images.Shared(s.TilePath, evictable: true))).ToList();
 
         var known = details.Skins.Any(s => s.Owned is not null && !s.IsBase);
         var ownedSkins = details.Skins.Count(s => s.Owned == true && !s.IsBase);
@@ -547,7 +549,7 @@ public sealed partial class CollectionViewModel : ViewModelBase
         Splash = null;
     }
 
-    partial void OnSelectedSkinChanged(SkinTile? value) => Splash = images.Shared(value?.Skin.SplashPath);
+    partial void OnSelectedSkinChanged(SkinTile? value) => Splash = images.Shared(value?.Skin.SplashPath, evictable: true);
 
     partial void OnSearchTextChanged(string value) => Filter();
 
