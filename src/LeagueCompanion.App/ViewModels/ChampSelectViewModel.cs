@@ -16,8 +16,10 @@ namespace LeagueCompanion.App.ViewModels;
 /// <param name="Swap">Allies only: the lane swap the client offers with this player, if any.</param>
 public sealed record TeamSlotRow(
     string Name, string PositionText, ChampionTile? Champion, bool IsLocked, bool IsPicking, bool IsLocal,
-    LaneSwap? Swap = null)
+    LaneSwap? Swap = null, Geometry? PositionIcon = null)
 {
+    public bool HasPosition => PositionText.Length > 0;
+
     public string ChampionName => Champion?.Name ?? (IsPicking ? "Picking…" : "");
 
     public bool CanRequestSwap => Swap?.State == LaneSwapState.Available;
@@ -345,6 +347,61 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
 
     private LaneSwap? _incomingSwap;
 
+    /// <summary>The "YOUR TURN" banner: shown for a couple of seconds when my pick or ban starts, then removed.</summary>
+    [ObservableProperty]
+    public partial bool ShowTurnBanner { get; set; }
+
+    /// <summary>The "you're playing Mid" banner shown when champ select opens, like the official client.</summary>
+    [ObservableProperty]
+    public partial bool ShowLaneBanner { get; set; }
+
+    [ObservableProperty]
+    public partial string LaneName { get; set; } = "";
+
+    [ObservableProperty]
+    public partial Geometry? LaneIcon { get; set; }
+
+    private bool _laneAnnounced;
+    private int _turnBannerToken;
+    private int _laneBannerToken;
+
+    private void FlashTurnBanner()
+    {
+        var token = ++_turnBannerToken;
+        ShowTurnBanner = true;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (token == _turnBannerToken)
+                ShowTurnBanner = false;
+        }, TimeSpan.FromSeconds(2.2));
+    }
+
+    private void AnnounceLane(ChampSelectState? state)
+    {
+        if (state is null)
+        {
+            _laneAnnounced = false;
+            _laneBannerToken++;
+            ShowLaneBanner = false;
+            return;
+        }
+
+        // Only draft lanes: blind pick, ARAM and the like have none. Announce once per champ select.
+        if (_laneAnnounced || state.Me?.Position is not { } lane || lane is Position.Unselected or Position.Fill)
+            return;
+
+        _laneAnnounced = true;
+        LaneName = Positions.DisplayName(lane).ToUpperInvariant();
+        LaneIcon = PositionIcons.For(lane);
+        var token = ++_laneBannerToken;
+        ShowLaneBanner = true;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (token == _laneBannerToken)
+                ShowLaneBanner = false;
+        }, TimeSpan.FromSeconds(4.5));
+    }
+
     // IsBusy lives on the base class, so its generated hook can't be implemented here.
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
@@ -516,7 +573,10 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         if (_activeAction is { } previous && active?.ActionId != previous.ActionId)
             Sfx.Play(previous.Kind == ActionKind.Ban ? SoundCue.Ban : SoundCue.LockIn);
         if (active is not null && active.ActionId != _activeAction?.ActionId)
+        {
             Sfx.Play(SoundCue.YourTurn);
+            FlashTurnBanner();
+        }
         _activeAction = active;
     }
 
@@ -538,6 +598,7 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
 
             var action = state?.MyAction;
             PlayTurnSounds(state, action);
+            AnnounceLane(state);
             IsMyTurn = action is { IsInProgress: true };
             // Ban hovers don't show in a team slot, so name the hovered champion here.
             var hovered = action is { ChampionId: > 0 } ? TileFor(action.ChampionId)?.Name : null;
@@ -718,6 +779,7 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
     private TeamSlotRow ToRow(TeamSlot slot) => new(
         Name: slot.IsLocal ? $"{slot.Name ?? "You"} (you)" : slot.Name ?? "",
         PositionText: slot.Position == Position.Unselected ? "" : Positions.DisplayName(slot.Position),
+        PositionIcon: PositionIcons.For(slot.Position),
         Champion: TileFor(slot.ChampionId),
         IsLocked: slot.IsLocked,
         IsPicking: slot.IsPicking,
