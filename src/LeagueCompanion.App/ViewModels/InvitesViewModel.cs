@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.Core.Social;
 using LeagueCompanion.Lcu;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -23,7 +24,8 @@ public sealed partial class InvitesViewModel : ViewModelBase
     public InvitesViewModel(InvitationsService invitations)
     {
         _invitations = invitations;
-        _invitations.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
+        var syncFromServiceCoalesced = Ui.Coalesce(SyncFromService);
+        _invitations.Changed += syncFromServiceCoalesced;
         SyncFromService();
     }
 

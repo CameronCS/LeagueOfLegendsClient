@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.Core.ChampSelect;
 using LeagueCompanion.Core.Matchmaking;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -14,7 +15,8 @@ public sealed partial class MatchmakingViewModel : ScreenViewModel
     {
         Plan = plan;
         _matchmaking = matchmaking;
-        _matchmaking.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
+        var syncFromServiceCoalesced = Ui.Coalesce(SyncFromService);
+        _matchmaking.Changed += syncFromServiceCoalesced;
 
         // Tick the timer locally from the search start time, so it stays smooth even if a
         // once-a-second update from the client arrives late or not at all.

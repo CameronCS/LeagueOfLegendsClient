@@ -233,7 +233,8 @@ public sealed partial class CollectionViewModel : ViewModelBase
         Tabs = [new("champions", "Champions"), new("skins", "Skins"), new("icons", "Icons"), new("wards", "Wards"), new("emotes", "Emotes"), new("honor", "Honor")];
         SelectedTab = Tabs[0];
 
-        _summoner.Changed += () => Dispatcher.UIThread.Post(SyncCurrentIcon);
+        var syncCurrentIconCoalesced = Ui.Coalesce(SyncCurrentIcon);
+        _summoner.Changed += syncCurrentIconCoalesced;
     }
 
     // ---------- Tabs ----------

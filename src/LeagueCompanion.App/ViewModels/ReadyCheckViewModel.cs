@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.App.Audio;
 using LeagueCompanion.Core.Matchmaking;
 using LeagueCompanion.Core.Settings;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -18,7 +19,8 @@ public sealed partial class ReadyCheckViewModel : ViewModelBase
         _readyCheck = readyCheck;
         _settings = settings;
 
-        _readyCheck.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
+        var syncFromServiceCoalesced = Ui.Coalesce(SyncFromService);
+        _readyCheck.Changed += syncFromServiceCoalesced;
         _readyCheck.Popped += () => Dispatcher.UIThread.Post(() =>
         {
             Sfx.Play(SoundCue.MatchFound);

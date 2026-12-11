@@ -84,9 +84,11 @@ public sealed partial class LobbyViewModel : ScreenViewModel
         _gameData = gameData;
         _play = play;
 
-        _lobby.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
-        _modes.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
-        _matchmaking.Changed += () => Dispatcher.UIThread.Post(UpdateFindMatch);
+        var syncFromServiceCoalesced = Ui.Coalesce(SyncFromService);
+        _lobby.Changed += syncFromServiceCoalesced;
+        _modes.Changed += syncFromServiceCoalesced;
+        var updateFindMatchCoalesced = Ui.Coalesce(UpdateFindMatch);
+        _matchmaking.Changed += updateFindMatchCoalesced;
 
         // Dodge timers and the like count down; once one runs out, Find Match unlocks again.
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -304,8 +306,8 @@ public sealed partial class LobbyViewModel : ScreenViewModel
             IsCustom = state?.IsCustom ?? false;
             QueueName = state?.Custom?.Name ?? (state is null ? "" : _modes.NameFor(state.Queue.Id));
             IsCustomLeader = state is { IsCustom: true, LocalMember.IsLeader: true };
-            Team100 = state?.Custom?.Team100.Select(ToRow).ToList() ?? [];
-            Team200 = state?.Custom?.Team200.Select(ToRow).ToList() ?? [];
+            Team100 = Ui.Reuse(Team100, state?.Custom?.Team100.Select(ToRow).ToList() ?? []);
+            Team200 = Ui.Reuse(Team200, state?.Custom?.Team200.Select(ToRow).ToList() ?? []);
             SelectedBotChampion ??= BotChampions[0];
 
             // The bot list only exists inside a custom lobby; fetch it once per lobby.
@@ -319,9 +321,9 @@ public sealed partial class LobbyViewModel : ScreenViewModel
                 _loadedBots = false;
             }
             UsesPositions = state?.UsesPositions ?? false;
-            Members = state?.Members.Select(ToRow).ToList() ?? [];
+            Members = Ui.Reuse(Members, state?.Members.Select(ToRow).ToList() ?? []);
             var open = state is { IsCustom: false } ? Math.Max(0, state.MaxPartySize - state.Members.Count) : 0;
-            OpenSlots = Enumerable.Range(0, open).Select(_ => new OpenSlotRow(state!.CanInvite)).ToList();
+            OpenSlots = Ui.Reuse(OpenSlots, Enumerable.Range(0, open).Select(_ => new OpenSlotRow(state!.CanInvite)).ToList());
 
             var local = state?.LocalMember;
             FirstPosition = PositionOptions.FirstOrDefault(o => o.Value == local?.FirstPosition);

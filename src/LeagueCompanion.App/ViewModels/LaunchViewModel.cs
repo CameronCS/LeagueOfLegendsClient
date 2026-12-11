@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.Core.Launch;
 using LeagueCompanion.Core.Settings;
 using LeagueCompanion.Lcu;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -19,7 +20,8 @@ public sealed partial class LaunchViewModel : ScreenViewModel
         _settings = settings;
         LaunchOnStart = settings.Current.LaunchLeagueOnStart;
 
-        _launch.Changed += () => Dispatcher.UIThread.Post(Sync);
+        var syncCoalesced = Ui.Coalesce(Sync);
+        _launch.Changed += syncCoalesced;
         Sync();
     }
 

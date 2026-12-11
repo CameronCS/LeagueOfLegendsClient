@@ -37,9 +37,46 @@ public sealed class SoundService
                 _timbre = SoundTimbre.For(theme.Motion);
                 _rendered.Clear();
             }
+            Prewarm();
         };
         Sfx.Service = this;
+        Prewarm();
     }
+
+    /// <summary>
+    /// Renders every cue on a background thread, so the first hover or click after launch or a theme change
+    /// doesn't synthesize its sound on the UI thread and stutter.
+    /// </summary>
+    private void Prewarm() => _ = Task.Run(() =>
+    {
+        try
+        {
+            SoundTimbre timbre;
+            lock (_lock)
+                timbre = _timbre;
+
+            foreach (var cue in Enum.GetValues<SoundCue>())
+            {
+                lock (_lock)
+                {
+                    if (_rendered.ContainsKey(cue))
+                        continue;
+                }
+
+                var samples = Synth.Render(cue, timbre);
+                lock (_lock)
+                {
+                    // Drop it if the theme changed while rendering: it's in the old timbre.
+                    if (timbre == _timbre)
+                        _rendered.TryAdd(cue, samples);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogDebug("Couldn't pre-render sounds: {Message}", ex.Message);
+        }
+    });
 
     /// <summary>Plays a cue if the sound level allows it.</summary>
     public void Play(SoundCue cue)

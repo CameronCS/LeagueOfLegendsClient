@@ -43,7 +43,8 @@ public sealed partial class RuneEditorViewModel : ViewModelBase
         _runes = runes;
         _gameData = gameData;
         _images = images;
-        _runes.Changed += () => Dispatcher.UIThread.Post(SyncPages);
+        var syncPagesCoalesced = Ui.Coalesce(SyncPages);
+        _runes.Changed += syncPagesCoalesced;
     }
 
     [ObservableProperty]

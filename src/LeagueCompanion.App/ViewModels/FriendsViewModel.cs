@@ -60,9 +60,10 @@ public sealed partial class FriendsViewModel : ViewModelBase
         _chat = chat;
         _chatScreen = chatScreen;
 
-        _friends.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
-        _lobby.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
-        _chat.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
+        var syncFromServicesCoalesced = Ui.Coalesce(SyncFromServices);
+        _friends.Changed += syncFromServicesCoalesced;
+        _lobby.Changed += syncFromServicesCoalesced;
+        _chat.Changed += syncFromServicesCoalesced;
         SyncFromServices();
     }
 

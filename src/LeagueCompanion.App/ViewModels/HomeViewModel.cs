@@ -6,6 +6,7 @@ using LeagueCompanion.Core.Lobby;
 using LeagueCompanion.Core.Summoner;
 using LeagueCompanion.Lcu;
 using LeagueCompanion.Lcu.Dtos;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -61,8 +62,9 @@ public sealed partial class HomeViewModel : ScreenViewModel
         _lobby = lobby;
         _summoner = summoner;
 
-        _modes.Changed += () => Dispatcher.UIThread.Post(Sync);
-        _lobby.Changed += () => Dispatcher.UIThread.Post(Sync);
+        var syncCoalesced = Ui.Coalesce(Sync);
+        _modes.Changed += syncCoalesced;
+        _lobby.Changed += syncCoalesced;
         _summoner.Changed += () => Dispatcher.UIThread.Post(() =>
         {
             OnPropertyChanged(nameof(DefaultLobbyName));

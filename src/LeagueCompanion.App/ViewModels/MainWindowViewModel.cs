@@ -131,7 +131,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
         // "Change mode" in the lobby shows the Play screen over it until a mode is picked or it's cancelled.
         _play = home;
-        _play.ChangeModeClosed += () => Dispatcher.UIThread.Post(SyncFromServices);
+        var syncFromServicesCoalesced = Ui.Coalesce(SyncFromServices);
+        _play.ChangeModeClosed += syncFromServicesCoalesced;
         _play.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(HomeViewModel.IsChangingMode))
@@ -140,12 +141,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
         // Services raise these on background threads; bindings must be updated on the UI thread.
         _connection.StateChanged += _ => Dispatcher.UIThread.Post(SyncFromServices);
-        _gameflow.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
-        _summoner.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
-        _lobby.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
-        _matchmaking.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
-        _gameData.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
-        _champSelect.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
+        _gameflow.Changed += syncFromServicesCoalesced;
+        _summoner.Changed += syncFromServicesCoalesced;
+        _lobby.Changed += syncFromServicesCoalesced;
+        _matchmaking.Changed += syncFromServicesCoalesced;
+        _gameData.Changed += syncFromServicesCoalesced;
+        _champSelect.Changed += syncFromServicesCoalesced;
 
         SyncFromServices();
     }

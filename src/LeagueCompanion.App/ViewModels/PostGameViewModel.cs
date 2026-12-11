@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.Core.PostGame;
 using LeagueCompanion.Core.Profile;
 using LeagueCompanion.Lcu.Dtos;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -30,7 +31,8 @@ public sealed partial class PostGameViewModel : ScreenViewModel
         _postGame = postGame;
         _icons = icons;
         _profile = profile;
-        _postGame.Changed += () => Dispatcher.UIThread.Post(Sync);
+        var syncCoalesced = Ui.Coalesce(Sync);
+        _postGame.Changed += syncCoalesced;
         Sync();
     }
 

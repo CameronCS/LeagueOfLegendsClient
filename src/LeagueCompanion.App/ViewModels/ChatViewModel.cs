@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.Core.Chat;
 using LeagueCompanion.Core.Gameflow;
 using LeagueCompanion.Core.Lobby;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -103,11 +104,12 @@ public sealed partial class ChatViewModel : ViewModelBase
         _gameflow = gameflow;
         _lobby = lobby;
         // Join the party's room as soon as there is one, rather than waiting for someone to talk.
-        _lobby.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
-        _chat.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
+        var syncFromServiceCoalesced = Ui.Coalesce(SyncFromService);
+        _lobby.Changed += syncFromServiceCoalesced;
+        _chat.Changed += syncFromServiceCoalesced;
         // The client can keep champ select's and the post-game room around after they end, so the room
         // shown follows the phase rather than whichever rooms still exist.
-        _gameflow.Changed += () => Dispatcher.UIThread.Post(SyncFromService);
+        _gameflow.Changed += syncFromServiceCoalesced;
         _chat.MessageReceived += (conversation, message) => Dispatcher.UIThread.Post(() => OnMessageReceived(conversation, message));
         SyncFromService();
     }

@@ -162,7 +162,8 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         _icons = icons;
         _summoner = summoner;
 
-        _champSelect.Changed += () => Dispatcher.UIThread.Post(SyncFromServices);
+        var syncFromServicesCoalesced = Ui.Coalesce(SyncFromServices);
+        _champSelect.Changed += syncFromServicesCoalesced;
         _champSelect.Started += () =>
         {
             _ = _runes.RefreshAsync();
@@ -178,8 +179,10 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
                 SelectedPositionFilter = PositionFilters.FirstOrDefault(f => f.Position == myLane) ?? PositionFilters[0];
             });
         };
-        _gameData.Changed += () => Dispatcher.UIThread.Post(RebuildTiles);
-        _runes.Changed += () => Dispatcher.UIThread.Post(SyncRunes);
+        var rebuildTilesCoalesced = Ui.Coalesce(RebuildTiles);
+        _gameData.Changed += rebuildTilesCoalesced;
+        var syncRunesCoalesced = Ui.Coalesce(SyncRunes);
+        _runes.Changed += syncRunesCoalesced;
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
         timer.Tick += (_, _) => UpdateTimeLeft();
@@ -549,13 +552,13 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
             IsCustomGame = state?.IsCustomGame ?? false;
             IsAutopilotGame = state is not null && DraftAutopilot.RunsIn(state);
 
-            MyTeam = state is { } current
+            MyTeam = Ui.Reuse(MyTeam, state is { } current
                 ? current.MyTeam.Select(s => ToRow(s) with { Swap = s.IsLocal ? null : current.SwapWith(s.CellId) }).ToList()
-                : [];
+                : []);
             SyncIncomingSwap(state);
-            TheirTeam = state?.TheirTeam.Select(ToRow).ToList() ?? [];
-            MyBans = state?.MyBans.Select(TileFor).OfType<ChampionTile>().ToList() ?? [];
-            TheirBans = state?.TheirBans.Select(TileFor).OfType<ChampionTile>().ToList() ?? [];
+            TheirTeam = Ui.Reuse(TheirTeam, state?.TheirTeam.Select(ToRow).ToList() ?? []);
+            MyBans = Ui.Reuse(MyBans, state?.MyBans.Select(TileFor).OfType<ChampionTile>().ToList() ?? []);
+            TheirBans = Ui.Reuse(TheirBans, state?.TheirBans.Select(TileFor).OfType<ChampionTile>().ToList() ?? []);
 
             SyncLoadout(state);
         }

@@ -72,7 +72,8 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         for (var i = 0; i < Picks.Count; i++)
             Picks[i].ChampionId = i < plan.PickChampionIds.Count ? plan.PickChampionIds[i] : 0;
 
-        _gameData.Changed += () => Dispatcher.UIThread.Post(LoadChampions);
+        var loadChampionsCoalesced = Ui.Coalesce(LoadChampions);
+        _gameData.Changed += loadChampionsCoalesced;
         _autopilot.Changed += () => Dispatcher.UIThread.Post(() => LastAction = _autopilot.LastAction);
         LoadChampions();
     }
