@@ -57,7 +57,10 @@ public sealed class GameDataService : IDisposable
         var itemsTask = _api.GetItemsAsync(ct);
         var perksTask = _api.GetPerksAsync(ct);
         var stylesTask = _api.GetPerkStylesAsync(ct);
-        await Task.WhenAll(summaryTask, ownedTask, spellsTask, itemsTask, perksTask, stylesTask);
+
+        // Champions and spells are what champ select needs, so publish them as soon as they arrive instead of
+        // waiting on the big item and rune lists, which are only decoration. All six requests are already in flight.
+        await Task.WhenAll(summaryTask, ownedTask, spellsTask);
 
         var summary = summaryTask.Result;
         var owned = ownedTask.Result;
@@ -77,6 +80,17 @@ public sealed class GameDataService : IDisposable
         if (spells.IsSuccess)
             Spells = BuildSpells(spells.Value);
 
+        var errors = new[] { summary.Error, owned.Error, spells.Error }.OfType<LcuError>().ToList();
+        foreach (var error in errors)
+            _logger.LogWarning("Couldn't load game data: {Error}", error);
+
+        Status = errors.Count == 0
+            ? FeatureStatus.Available
+            : FeatureStatus.Unavailable($"Couldn't load champion data ({errors[0].Message}). Champ select may be incomplete.");
+        Changed?.Invoke();
+
+        await Task.WhenAll(itemsTask, perksTask, stylesTask);
+
         // Items and runes are only decoration (match history icons), so a failure is logged, not shown.
         if (itemsTask.Result.IsSuccess)
             ItemsById = ToIcons(itemsTask.Result.Value.Select(i => (i.Id, i.Name, i.IconPath, (string?)null)));
@@ -89,13 +103,6 @@ public sealed class GameDataService : IDisposable
         else
             _logger.LogWarning("Couldn't load runes: {Error}", perksTask.Result.Error ?? stylesTask.Result.Error);
 
-        var errors = new[] { summary.Error, owned.Error, spells.Error }.OfType<LcuError>().ToList();
-        foreach (var error in errors)
-            _logger.LogWarning("Couldn't load game data: {Error}", error);
-
-        Status = errors.Count == 0
-            ? FeatureStatus.Available
-            : FeatureStatus.Unavailable($"Couldn't load champion data ({errors[0].Message}). Champ select may be incomplete.");
         Changed?.Invoke();
     }
 

@@ -82,7 +82,7 @@ internal sealed class LcuSession : IAsyncDisposable
     }
 
     /// <summary>Reads events until the socket closes or <paramref name="ct"/> is cancelled.</summary>
-    public async Task ReceiveEventsAsync(Action<LcuEvent> onEvent, CancellationToken ct)
+    public async Task ReceiveEventsAsync(Action<LcuEvent> onEvent, Func<string, bool> wants, CancellationToken ct)
     {
         var buffer = new byte[16 * 1024];
         using var message = new MemoryStream();
@@ -98,7 +98,7 @@ internal sealed class LcuSession : IAsyncDisposable
             if (!result.EndOfMessage)
                 continue;
 
-            if (LcuEventParser.TryParse(message.GetBuffer().AsMemory(0, (int)message.Length), out var evt))
+            if (LcuEventParser.TryParse(message.GetBuffer().AsMemory(0, (int)message.Length), wants, out var evt))
                 onEvent(evt);
 
             message.SetLength(0);

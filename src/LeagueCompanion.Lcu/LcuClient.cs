@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Net.WebSockets;
@@ -35,7 +36,47 @@ public sealed class LcuClient : ILcuConnection
     public event Action<LcuConnectionState>? StateChanged;
 
     /// <summary>Every WebSocket event, raised on the receive thread. Handlers should be quick.</summary>
-    public event Action<LcuEvent>? EventReceived;
+    public event Action<LcuEvent>? EventReceived
+    {
+        add
+        {
+            _eventReceived += value;
+            Interlocked.Increment(ref _rawSubscribers);
+        }
+        remove
+        {
+            _eventReceived -= value;
+            Interlocked.Decrement(ref _rawSubscribers);
+        }
+    }
+
+    private Action<LcuEvent>? _eventReceived;
+
+    // Anyone on EventReceived directly (the Probe) sees everything. The app's own subscriptions say which URIs
+    // they want, so every other event can be dropped before it's copied.
+    private int _rawSubscribers;
+    private readonly ConcurrentDictionary<string, byte> _wantedUris = new();
+    private readonly object _prefixLock = new();
+    private volatile string[] _wantedPrefixes = [];
+
+    private bool Wants(string uri)
+    {
+        if (Volatile.Read(ref _rawSubscribers) > 0 || _wantedUris.ContainsKey(uri))
+            return true;
+
+        foreach (var prefix in _wantedPrefixes)
+        {
+            if (uri.StartsWith(prefix, StringComparison.Ordinal))
+                return true;
+        }
+        return false;
+    }
+
+    private void WantPrefix(string prefix)
+    {
+        lock (_prefixLock)
+            _wantedPrefixes = [.. _wantedPrefixes, prefix];
+    }
 
     /// <summary>Runs the connect/reconnect loop until <paramref name="ct"/> is cancelled.</summary>
     public async Task RunAsync(CancellationToken ct)
@@ -72,35 +113,44 @@ public sealed class LcuClient : ILcuConnection
     /// Calls <paramref name="onChange"/> with the deserialized data whenever <paramref name="uri"/> is pushed,
     /// or with null when the resource is deleted. Malformed pushes are logged and skipped.
     /// </summary>
-    internal void Subscribe<T>(string uri, Action<T?> onChange) where T : class =>
-        EventReceived += evt =>
+    internal void Subscribe<T>(string uri, Action<T?> onChange) where T : class
+    {
+        _wantedUris[uri] = 0;
+        _eventReceived += evt =>
         {
             if (evt.Uri == uri)
                 Dispatch(evt, onChange);
         };
+    }
 
     /// <summary>
     /// Like <see cref="Subscribe{T}"/>, for collections the client pushes one item at a time,
     /// e.g. <c>/lol-chat/v1/friends/{id}</c>. The handler gets the rest of the URI after the prefix.
     /// </summary>
-    internal void SubscribeItems<T>(string uriPrefix, Action<string, T?> onChange) where T : class =>
-        EventReceived += evt =>
+    internal void SubscribeItems<T>(string uriPrefix, Action<string, T?> onChange) where T : class
+    {
+        WantPrefix(uriPrefix);
+        _eventReceived += evt =>
         {
             if (evt.Uri.Length > uriPrefix.Length && evt.Uri.StartsWith(uriPrefix, StringComparison.Ordinal))
                 Dispatch<T>(evt, value => onChange(Uri.UnescapeDataString(evt.Uri[uriPrefix.Length..]), value));
         };
+    }
 
     /// <summary>
     /// For prefixes whose sub-resources have different shapes, e.g. <c>/lol-chat/v1/conversations/</c>
     /// (conversations, their messages and participants). The handler gets the unescaped rest of the URI
     /// and the raw event, and reads it with <see cref="TryRead{T}"/>.
     /// </summary>
-    internal void SubscribeTree(string uriPrefix, Action<string, LcuEvent> onEvent) =>
-        EventReceived += evt =>
+    internal void SubscribeTree(string uriPrefix, Action<string, LcuEvent> onEvent)
+    {
+        WantPrefix(uriPrefix);
+        _eventReceived += evt =>
         {
             if (evt.Uri.Length > uriPrefix.Length && evt.Uri.StartsWith(uriPrefix, StringComparison.Ordinal))
                 onEvent(Uri.UnescapeDataString(evt.Uri[uriPrefix.Length..]), evt);
         };
+    }
 
     /// <summary>
     /// Deserializes an event's data. <paramref name="value"/> is null for a Delete. Returns false (and logs)
@@ -177,7 +227,7 @@ public sealed class LcuClient : ILcuConnection
 
             try
             {
-                await session.ReceiveEventsAsync(DispatchEvent, ct);
+                await session.ReceiveEventsAsync(DispatchEvent, Wants, ct);
                 _logger.LogInformation("{Client} closed the event connection", _options.ClientName);
             }
             catch (Exception ex) when (IsConnectionFailure(ex, ct))
@@ -292,7 +342,7 @@ public sealed class LcuClient : ILcuConnection
         RaiseSafely(StateChanged, state);
     }
 
-    private void DispatchEvent(LcuEvent evt) => RaiseSafely(EventReceived, evt);
+    private void DispatchEvent(LcuEvent evt) => RaiseSafely(_eventReceived, evt);
 
     // One faulty subscriber must not kill the connection loop or starve the other subscribers.
     private void RaiseSafely<T>(Action<T>? handlers, T arg)
@@ -300,11 +350,11 @@ public sealed class LcuClient : ILcuConnection
         if (handlers is null)
             return;
 
-        foreach (var handler in handlers.GetInvocationList().Cast<Action<T>>())
+        foreach (var handler in handlers.GetInvocationList())
         {
             try
             {
-                handler(arg);
+                ((Action<T>)handler)(arg);
             }
             catch (Exception ex)
             {
