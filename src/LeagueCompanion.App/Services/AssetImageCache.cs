@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using LeagueCompanion.Lcu.Endpoints;
@@ -13,6 +14,13 @@ public sealed class AssetImageCache(IGameDataApi api)
 {
     private readonly ConcurrentDictionary<string, Task<Bitmap?>> _cache = new();
     private readonly ConcurrentDictionary<string, RemoteImage> _shared = new();
+
+    // A skin screen can ask for hundreds of tiles at once. Fetching and decoding them all in parallel
+    // floods the client's API and the thread pool, so a handful at a time.
+    private readonly SemaphoreSlim _gate = new(6);
+
+    // Images are decoded no wider than they're ever shown: a 1280px splash for backgrounds, a 320px tile for the rest.
+    private const int SplashWidth = 1280, TileWidth = 320;
 
     /// <summary>A summoner's profile icon (icon 0 is a real icon, so only negative ids mean none).</summary>
     public RemoteImage? ProfileIcon(int iconId) =>
@@ -57,18 +65,35 @@ public sealed class AssetImageCache(IGameDataApi api)
 
     private async Task<Bitmap?> LoadAsync(string assetPath)
     {
-        var result = await api.GetAssetAsync(assetPath);
-        if (!result.IsSuccess)
-            return null;
-
+        await _gate.WaitAsync();
         try
         {
-            return new Bitmap(new MemoryStream(result.Value));
+            var result = await api.GetAssetAsync(assetPath);
+            if (!result.IsSuccess)
+                return null;
+
+            var width = assetPath.Contains("splash", StringComparison.OrdinalIgnoreCase) ? SplashWidth : TileWidth;
+            using var stream = new MemoryStream(result.Value);
+            var full = new Bitmap(stream);
+
+            // Only ever shrink: small icons stay as they are.
+            if (full.PixelSize.Width <= width)
+                return full;
+
+            var scaled = full.CreateScaledBitmap(
+                new PixelSize(width, (int)Math.Round(full.PixelSize.Height * (double)width / full.PixelSize.Width)),
+                BitmapInterpolationMode.HighQuality);
+            full.Dispose();
+            return scaled;
         }
         catch (Exception)
         {
             // Not an image Avalonia can decode. Show the placeholder instead of failing the screen.
             return null;
+        }
+        finally
+        {
+            _gate.Release();
         }
     }
 }

@@ -170,8 +170,9 @@ public sealed class ThemeBackdrop : Control
         using (ctx.PushOpacity(0.8 + 0.2 * Math.Sin(t * 0.9) * Math.Sin(t * 0.37 + 1)))
             ctx.DrawRectangle(kit.HeatBed, null, new Rect(0, size.Height - bedHeight, size.Width, bedHeight));
 
-        foreach (var (mote, i) in kit.Particles.Take(54).Select((p, i) => (p, i)))
+        for (var i = 0; i < 54; i++)
         {
+            var mote = kit.Particles[i];
             var p = Frac(mote.Y + t * (0.018 + mote.Speed * 0.0014)); // 0 at the bed, 1 gone
             var y = size.Height + 10 - p * (size.Height + 30);
             var x = mote.X * size.Width + Math.Sin(t * mote.Freq * 1.4 + mote.Phase) * mote.Amp * (0.4 + p) + p * 36;
@@ -205,8 +206,9 @@ public sealed class ThemeBackdrop : Control
             ctx.DrawEllipse(kit.AuroraBlobs[i], null, new Point(cx, cy), radius, radius * 0.7);
         }
 
-        foreach (var (petal, i) in kit.Particles.Take(44).Select((p, i) => (p, i)))
+        for (var i = 0; i < 44; i++)
         {
+            var petal = kit.Particles[i];
             var length = 5 + petal.Size * 3.2;
             var x = Wrap(petal.X * size.Width + t * 7 + Math.Sin(t * petal.Freq + petal.Phase) * petal.Amp * 1.6, size.Width + 60) - 30;
             var y = Wrap(petal.Y * size.Height + t * (12 + petal.Speed * 0.9), size.Height + 60) - 30;
@@ -278,8 +280,9 @@ public sealed class ThemeBackdrop : Control
         }
 
         // Sparks: lattice corners that flare and fade.
-        foreach (var spark in kit.Particles.Take(18))
+        for (var n = 0; n < 18; n++)
         {
+            var spark = kit.Particles[n];
             var alpha = Math.Pow(Math.Max(0, Math.Sin(t * (0.5 + spark.Speed * 0.04) + spark.Phase)), 8);
             if (alpha < 0.02)
                 continue;
@@ -330,8 +333,9 @@ public sealed class ThemeBackdrop : Control
         }
 
         // Gold dust drifting upward.
-        foreach (var mote in kit.Particles.Take(46))
+        for (var n = 0; n < 46; n++)
         {
+            var mote = kit.Particles[n];
             var span = size.Height + 40;
             var y = size.Height + 20 - (t * (6 + mote.Speed * 0.6) + mote.Y * span) % span;
             var x = mote.X * size.Width + Math.Sin(t * mote.Freq + mote.Phase) * mote.Amp;
@@ -399,26 +403,16 @@ public sealed class ThemeBackdrop : Control
         var vanish = new Point(size.Width / 2, horizon);
 
         // Twinkles above the horizon.
-        foreach (var star in kit.Particles.Take(32))
+        for (var n = 0; n < 32; n++)
         {
+            var star = kit.Particles[n];
             var alpha = 0.06 + 0.3 * Math.Pow(0.5 + 0.5 * Math.Sin(t * (0.8 + star.Freq) + star.Phase), 3);
             using (ctx.PushOpacity(alpha))
                 ctx.DrawEllipse(kit.TextBrush, null, new Point(star.X * size.Width, star.Y * horizon * 0.95), star.Size * 0.5, star.Size * 0.5);
         }
 
         // Floor: lines running to the vanishing point...
-        var rays = new StreamGeometry();
-        using (var g = rays.Open())
-        {
-            var spacing = size.Width * 0.085;
-            for (var i = -16; i <= 16; i++)
-            {
-                g.BeginFigure(vanish, false);
-                g.LineTo(new Point(vanish.X + i * spacing * 2.2, size.Height + 40));
-                g.EndFigure(false);
-            }
-        }
-        ctx.DrawGeometry(null, kit.RayPen, rays);
+        ctx.DrawGeometry(null, kit.RayPen, kit.Rays(size, vanish));
 
         // ...and cross lines rushing toward you, spaced for perspective.
         const int Lines = 14;
@@ -470,8 +464,9 @@ public sealed class ThemeBackdrop : Control
         ctx.DrawRectangle(kit.FrostSheen, null, new Rect(0, 0, size.Width, 180));
 
         // Bokeh: big soft discs, slowly drifting.
-        foreach (var disc in kit.Particles.Skip(60).Take(12))
+        for (var n = 60; n < 72; n++)
         {
+            var disc = kit.Particles[n];
             var x = Wrap(disc.X * size.Width + t * (2 + disc.Speed * 0.2), size.Width + 60) - 30;
             var y = disc.Y * size.Height + Math.Sin(t * disc.Freq * 0.5 + disc.Phase) * 30;
             using (ctx.PushOpacity(0.35 + 0.25 * Math.Sin(t * 0.4 + disc.Phase)))
@@ -479,8 +474,9 @@ public sealed class ThemeBackdrop : Control
         }
 
         // Snow, falling at a slant.
-        foreach (var flake in kit.Particles.Take(60))
+        for (var n = 0; n < 60; n++)
         {
+            var flake = kit.Particles[n];
             var x = Wrap(flake.X * size.Width + t * 9 + Math.Sin(t * flake.Freq + flake.Phase) * flake.Amp, size.Width);
             var y = Wrap(flake.Y * size.Height + t * (10 + flake.Speed), size.Height + 20) - 10;
             var alpha = 0.2 + 0.5 * (0.5 + 0.5 * Math.Sin(t * 2 + flake.Phase));
@@ -599,6 +595,30 @@ public sealed class ThemeBackdrop : Control
         public IPen AccentStreak { get; }
         public IPen EnergyStreak { get; }
         public IBrush[] PetalBrushes { get; }
+
+        private Size _raySize;
+        private StreamGeometry? _rays;
+
+        /// <summary>The floor's lines to the vanishing point, rebuilt only when the size changes.</summary>
+        public StreamGeometry Rays(Size size, Point vanish)
+        {
+            if (_rays is not null && _raySize == size)
+                return _rays;
+
+            var geometry = new StreamGeometry();
+            using (var g = geometry.Open())
+            {
+                var spacing = size.Width * 0.085;
+                for (var i = -16; i <= 16; i++)
+                {
+                    g.BeginFigure(vanish, false);
+                    g.LineTo(new Point(vanish.X + i * spacing * 2.2, size.Height + 40));
+                    g.EndFigure(false);
+                }
+            }
+            _raySize = size;
+            return _rays = geometry;
+        }
 
         /// <summary>Horizontal lines every 3 pixels, rebuilt only when the size changes.</summary>
         public StreamGeometry Scanlines(Size size)

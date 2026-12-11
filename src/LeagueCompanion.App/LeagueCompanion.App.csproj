@@ -7,6 +7,10 @@
     <!-- The .exe's own icon: Explorer, desktop shortcuts, the pinned taskbar button -->
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- Runtime: no background-GC thread (a small desktop heap doesn't need it), and only ship English satellite resources -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
