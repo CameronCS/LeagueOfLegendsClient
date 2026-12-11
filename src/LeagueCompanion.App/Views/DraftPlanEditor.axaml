@@ -92,6 +92,19 @@
                                 <Button Grid.Column="1" Content="Clear" Classes="ghost" Command="{Binding ClearCommand}"
                                         Click="OnChoicePicked" />
                             </Grid>
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,10">
+                                <ComboBox ItemsSource="{Binding Picker.ClassFilters}" SelectedItem="{Binding Picker.SelectedClassFilter}"
+                                          HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RoleOption">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <ToggleButton Grid.Column="1" Classes="chip" Content="Selected lane only"
+                                              IsChecked="{Binding Picker.LaneOnly}"
+                                              ToolTip.Tip="Only show champions that play the lane you're editing." />
+                            </Grid>
                             <ScrollViewer>
                                 <Panel>
                                     <ItemsControl ItemsSource="{Binding Picker.BanChoices}" IsVisible="{Binding IsBan}"
@@ -139,7 +152,7 @@
                               ToolTip.Tip="Ban and lock in for you on your turn, so you can queue and step away." />
             </Grid>
 
-            <!-- Which plan the slots below edit: any role, or one lane's -->
+            <!-- Which lane's plan the slots below edit -->
             <ItemsControl ItemsSource="{Binding RoleOptions}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

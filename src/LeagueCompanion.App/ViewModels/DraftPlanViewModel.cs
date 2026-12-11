@@ -80,6 +80,7 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
     private readonly GameDataService _gameData;
     private readonly AssetImageCache _images;
     private readonly DraftAutopilot _autopilot;
+    private readonly ChampionPositionsService _positions;
     private Dictionary<int, ChampionTile> _tiles = [];
     private bool _loading;
 
@@ -90,8 +91,12 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
     private Dictionary<string, RolePlan> _rolePlans = [];
 
     public DraftPlanViewModel(
-        ISettingsStore settings, GameDataService gameData, AssetImageCache images, DraftAutopilot autopilot)
+        ISettingsStore settings, GameDataService gameData, AssetImageCache images, DraftAutopilot autopilot,
+        ChampionPositionsService positions)
     {
+        _positions = positions;
+        _positions.Changed += () => Dispatcher.UIThread.Post(Filter);
+        _ = _positions.EnsureLoadedAsync();
         _settings = settings;
         _gameData = gameData;
         _images = images;
@@ -100,13 +105,11 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         Ban = new PlanSlotViewModel(this, "BAN", isBan: true);
         Picks = [new(this, "1ST", false), new(this, "2ND", false), new(this, "3RD", false)];
 
-        RoleOptions =
-        [
-            new PlanRoleOption(this, null, "Any role"),
-            .. Positions.Selectable.Where(p => p != Position.Fill).Select(p => new PlanRoleOption(this, p, Positions.DisplayName(p))),
-        ];
+        RoleOptions = Positions.Selectable.Where(p => p != Position.Fill)
+            .Select(p => new PlanRoleOption(this, p, Positions.DisplayName(p))).ToList();
         _selectedRole = RoleOptions[0];
         _selectedRole.SetSelected(true);
+        SelectedClassFilter = ClassFilters[0];
 
         var plan = settings.Current.DraftPlan;
         _loading = true;
@@ -115,7 +118,10 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         _generalBan = plan.BanChampionId;
         _generalPicks = plan.PickChampionIds;
         _rolePlans = plan.Roles.ToDictionary(kv => kv.Key, kv => kv.Value);
-        ShowPlan(_generalBan, _generalPicks);
+        if (_selectedRole.Role is { } first && _rolePlans.TryGetValue(first.ToString(), out var firstPlan))
+            ShowPlan(firstPlan.BanChampionId, firstPlan.PickChampionIds);
+        else
+            ShowPlan(0, []);
 
         var loadChampionsCoalesced = Ui.Coalesce(LoadChampions);
         _gameData.Changed += loadChampionsCoalesced;
@@ -127,15 +133,31 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
 
     public IReadOnlyList<PlanSlotViewModel> Picks { get; }
 
-    /// <summary>"Any role" plus each lane: pick which plan the slots below edit.</summary>
+    /// <summary>Each lane: pick which plan the slots below edit.</summary>
     public IReadOnlyList<PlanRoleOption> RoleOptions { get; }
 
-    /// <summary>A lane is selected, so say what an empty plan means.</summary>
-    public bool IsRoleSelected => _selectedRole.Role is not null;
+    /// <summary>Champion class filters for the picker.</summary>
+    public IReadOnlyList<RoleOption> ClassFilters { get; } =
+    [
+        new(null, "All classes"),
+        new("assassin", "Assassin"),
+        new("fighter", "Fighter"),
+        new("mage", "Mage"),
+        new("marksman", "Marksman"),
+        new("support", "Support"),
+        new("tank", "Tank"),
+    ];
+
+    [ObservableProperty]
+    public partial RoleOption? SelectedClassFilter { get; set; }
+
+    /// <summary>Only champions who play the selected lane (champions with no lane data stay).</summary>
+    [ObservableProperty]
+    public partial bool LaneOnly { get; set; }
 
     public string RoleHint => _selectedRole.Role is { } role
-        ? $"Used when you're assigned {Positions.DisplayName(role)}. Leave it empty to use the Any role plan."
-        : "Used for any role you haven't made a plan for.";
+        ? $"Used when you're assigned {Positions.DisplayName(role)}."
+        : "";
 
     /// <summary>Autopilot on: ban and lock automatically in champ select.</summary>
     [ObservableProperty]
@@ -187,8 +209,8 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         else
             ShowPlan(0, []);
 
-        OnPropertyChanged(nameof(IsRoleSelected));
         OnPropertyChanged(nameof(RoleHint));
+        Filter();
     }
 
     /// <summary>Fills the slots from a saved plan.</summary>
@@ -210,6 +232,10 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
     }
 
     partial void OnSearchTextChanged(string value) => Filter();
+
+    partial void OnSelectedClassFilterChanged(RoleOption? value) => Filter();
+
+    partial void OnLaneOnlyChanged(bool value) => Filter();
 
     /// <summary>Puts <paramref name="tile"/> in <paramref name="slot"/>; a pick already in another slot moves.</summary>
     internal void Assign(PlanSlotViewModel slot, ChampionTile? tile)
@@ -269,6 +295,9 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         var search = SearchText.Trim();
         var matches = _tiles.Values
             .Where(t => search.Length == 0 || t.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Where(t => SelectedClassFilter?.Role is not { } cls || t.Info.Roles.Contains(cls))
+            .Where(t => !LaneOnly || _selectedRole.Role is not { } lane || _positions.ByChampion.Count == 0
+                        || _positions.ByChampion.GetValueOrDefault(t.Id) is not { } theirs || theirs.Contains(lane))
             .OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
