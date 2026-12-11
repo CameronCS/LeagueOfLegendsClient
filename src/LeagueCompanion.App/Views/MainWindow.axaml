@@ -202,42 +202,68 @@
             <Setter Property="RenderTransform" Value="translateX(0px)" />
         </Style>
 
-        <!-- Party chat dock -->
-        <Style Selector="Border.roomDock">
-            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
-            <Setter Property="BorderThickness" Value="1,0,0,0" />
+
+        <!-- Unread count on a top-bar button -->
+        <Style Selector="Border.unread">
+            <Setter Property="MinWidth" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Padding" Value="5,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_14_0_25}" />
         </Style>
-        <Style Selector="Button.roomStrip">
-            <Setter Property="Width" Value="44" />
-            <Setter Property="VerticalAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Top" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="Padding" Value="0,18,0,0" />
-            <Setter Property="CornerRadius" Value="0" />
+        <Style Selector="Border.unread TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+        </Style>
+        <Style Selector="Button.chatBtn Path">
+            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+
+        <!-- Floating party chat panel -->
+        <Style Selector="Border.chatPanel">
+            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeHoverBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource OverlayCornerRadius}" />
+            <Setter Property="BoxShadow" Value="0 18 50 0 #90000000" />
+        </Style>
+
+        <!-- New-message pop-ups: slide in from the right with an accent edge -->
+        <Style Selector="Border.toast">
+            <Setter Property="Padding" Value="0,0,6,0" />
+            <Setter Property="Background" Value="{DynamicResource GlassBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent60}" />
+            <Setter Property="BorderThickness" Value="3,1,1,1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="BoxShadow" Value="0 12 36 0 #80000000" />
+            <Style.Animations>
+                <Animation Duration="0:0:0.35" Easing="CubicEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="TranslateTransform.X" Value="60" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="TranslateTransform.X" Value="0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+        <Style Selector="Button.toastBody">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="14,10,6,10" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
         </Style>
-        <Style Selector="Button.roomStrip /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="CornerRadius" Value="0" />
-        </Style>
-        <Style Selector="Button.roomStrip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="#0CFFFFFF" />
-        </Style>
-        <Style Selector="Button.roomStrip Path">
-            <Setter Property="Width" Value="18" />
-            <Setter Property="Height" Value="18" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="Stroke" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="StrokeThickness" Value="1.5" />
-            <Setter Property="StrokeJoin" Value="Round" />
-        </Style>
-        <Style Selector="Button.roomStrip TextBlock">
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="LetterSpacing" Value="2" />
-            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+        <Style Selector="Button.toastBody:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0AFFFFFF" />
         </Style>
     </Window.Styles>
 
@@ -425,12 +451,27 @@
                                     </Border>
                                 </StackPanel>
                             </Button>
+                            <!-- Party chat: only while you're in a party; the badge counts what you missed -->
+                            <Button Classes="friendsBtn chatBtn" Classes.active="{Binding IsRoomChatOpen}"
+                                    Command="{Binding ToggleRoomChatCommand}" IsVisible="{Binding ShowRoomDock}"
+                                    ToolTip.Tip="{Binding Chat.RoomTitle}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Path Data="M1.5,2.5 H14.5 V11 H6.5 L3,14 V11 H1.5 Z" />
+                                    <TextBlock Text="Chat" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                                    <Border Classes="unread" IsVisible="{Binding HasRoomUnread}">
+                                        <TextBlock Text="{Binding RoomUnread}" />
+                                    </Border>
+                                </StackPanel>
+                            </Button>
                             <Button Classes="friendsBtn" Classes.active="{Binding IsSocialOpen}" Command="{Binding ToggleSocialCommand}"
-                                    ToolTip.Tip="Friends and chat">
+                                    ToolTip.Tip="Friends and messages">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Path Data="M3.5,4.8 A2.6,2.6 0 1 1 8.7,4.8 A2.6,2.6 0 1 1 3.5,4.8 Z M0.8,14 C1.2,9.8 11,9.8 11.4,14 M10.2,2.6 A2.4,2.4 0 0 1 10.8,7.2 M12.2,9.6 C14,10.2 15,11.6 15.2,13.4" />
                                     <TextBlock Text="{Binding Friends.OnlineCount}" FontWeight="SemiBold" FontSize="13"
                                                VerticalAlignment="Center" />
+                                    <Border Classes="unread" IsVisible="{Binding HasDirectUnread}">
+                                        <TextBlock Text="{Binding DirectUnread}" />
+                                    </Border>
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -468,40 +509,6 @@
                     </Border>
                     <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" Foreground="#FFD6D2" VerticalAlignment="Center" />
                 </StackPanel>
-            </Border>
-
-            <!-- ============ Party chat dock: there whenever you're in a party (champ select has its own) ============ -->
-            <Border DockPanel.Dock="Right" Classes="roomDock" IsVisible="{Binding ShowRoomDock}">
-                <Panel>
-                    <DockPanel Width="320" Margin="16,16,16,14" IsVisible="{Binding IsRoomDockOpen}">
-                        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
-                            <StackPanel Spacing="2">
-                                <TextBlock Text="LOBBY CHAT" Classes="eyebrow" />
-                                <TextBlock Text="{Binding Chat.RoomTitle}" FontSize="15" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-                            <Button Grid.Column="1" Classes="winBtn" Command="{Binding ToggleRoomDockCommand}"
-                                    ToolTip.Tip="Fold the chat away" VerticalAlignment="Top">
-                                <Path Data="M3,0.5 L8,5 L3,9.5" Width="10" Height="10" />
-                            </Button>
-                        </Grid>
-                        <views:ConversationView DataContext="{Binding Chat.Room}" />
-                    </DockPanel>
-
-                    <!-- Folded: a strip with a chat icon; click to open -->
-                    <Button Classes="roomStrip" Command="{Binding ToggleRoomDockCommand}" IsVisible="{Binding !IsRoomDockOpen}"
-                            ToolTip.Tip="Show the lobby chat">
-                        <StackPanel Spacing="10">
-                            <Path Data="M1.5,2.5 H14.5 V11 H6.5 L3,14 V11 H1.5 Z" />
-                            <LayoutTransformControl>
-                                <LayoutTransformControl.LayoutTransform>
-                                    <RotateTransform Angle="90" />
-                                </LayoutTransformControl.LayoutTransform>
-                                <TextBlock Text="CHAT" />
-                            </LayoutTransformControl>
-                        </StackPanel>
-                    </Button>
-                </Panel>
             </Border>
 
             <!-- ============ Screen + overlays ============ -->
@@ -572,6 +579,63 @@
                         <views:RuneEditorView DataContext="{Binding RuneEditor}" />
                     </Border>
                 </Border>
+
+                <!-- ============ Top right: the party chat panel, and new-message pop-ups under it ============ -->
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,16,0" Spacing="10" Width="360">
+                    <Border Classes="chatPanel" Height="440" IsVisible="{Binding IsRoomChatVisible}" fx:Reveal.OnShow="True">
+                        <DockPanel Margin="16,14,10,14">
+                            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="CHAT" Classes="eyebrow" />
+                                    <TextBlock Text="{Binding Chat.RoomTitle}" FontSize="15" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Classes="winBtn" Command="{Binding ToggleRoomChatCommand}"
+                                        ToolTip.Tip="Hide the chat" VerticalAlignment="Top">
+                                    <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" Width="10" Height="10" />
+                                </Button>
+                            </Grid>
+                            <views:ConversationView DataContext="{Binding Chat.Room}" Margin="0,0,6,0" />
+                        </DockPanel>
+                    </Border>
+
+                    <ItemsControl ItemsSource="{Binding Toasts}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ChatToast">
+                                <Border Classes="toast">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform />
+                                    </Border.RenderTransform>
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Button Classes="toastBody" ToolTip.Tip="Open the chat"
+                                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenToastCommand}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Spacing="3">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding Label}" Classes="eyebrow" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Sender}" FontWeight="SemiBold" FontSize="13"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Body}" FontSize="13" Classes="muted" TextWrapping="Wrap"
+                                                           MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Grid.Column="1" Classes="winBtn" VerticalAlignment="Top" ToolTip.Tip="Dismiss"
+                                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DismissToastCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Path Data="M0.5,0.5 L9.5,9.5 M9.5,0.5 L0.5,9.5" Width="8" Height="8" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
 
                 <!-- ============ Friends and chat drawer: slides in from the right, over everything but the ready check ============ -->
                 <Panel Classes="drawerHost" Classes.open="{Binding IsSocialOpen}" ClipToBounds="True">
