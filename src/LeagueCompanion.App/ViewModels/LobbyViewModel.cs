@@ -33,8 +33,11 @@ public sealed record PartyMemberRow(
     string Name, string Detail, string PositionsText, bool IsLeader, bool IsReady, bool IsLocal,
     RemoteImage? Icon = null, Geometry? FirstRoleIcon = null, Geometry? SecondRoleIcon = null,
     PartyMember? Bot = null, IReadOnlyList<BotLaneChoice>? LaneChoices = null,
-    IReadOnlyList<BotDifficultyChoice>? DifficultyChoices = null)
+    IReadOnlyList<BotDifficultyChoice>? DifficultyChoices = null, string Puuid = "")
 {
+    /// <summary>Bots have no profile to open.</summary>
+    public bool CanViewProfile => Puuid.Length > 0;
+
     public bool HasRoleIcons => FirstRoleIcon is not null;
 
     public bool CanEditBot => Bot is not null;
@@ -63,6 +66,7 @@ public sealed partial class LobbyViewModel : ScreenViewModel
     private readonly GameDataService _gameData;
     private readonly HomeViewModel _play;
     private readonly AssetImageCache _images;
+    private readonly ProfileViewModel _profile;
     private bool _loadedBots;
 
     private static readonly Position[] BotLanes = [Position.Top, Position.Jungle, Position.Middle, Position.Bottom, Position.Utility];
@@ -73,8 +77,9 @@ public sealed partial class LobbyViewModel : ScreenViewModel
 
     public LobbyViewModel(
         LobbyService lobby, MatchmakingService matchmaking, GameModesService modes, GameDataService gameData, HomeViewModel play,
-        AssetImageCache images, DraftPlanViewModel plan, ChatViewModel chat)
+        AssetImageCache images, DraftPlanViewModel plan, ChatViewModel chat, ProfileViewModel profile)
     {
+        _profile = profile;
         Chat = chat;
         _images = images;
         Plan = plan;
@@ -231,6 +236,11 @@ public sealed partial class LobbyViewModel : ScreenViewModel
     /// <summary>Opens the Play screen over the lobby to pick another mode.</summary>
     [RelayCommand]
     private void ChangeMode() => _play.BeginChangeMode();
+
+    /// <summary>Opens a lobby member's profile over the lobby.</summary>
+    [RelayCommand]
+    private Task ViewProfileAsync(PartyMemberRow? member) =>
+        member is { CanViewProfile: true } ? _profile.OpenAsync(member.Puuid) : Task.CompletedTask;
 
     [RelayCommand]
     private Task SwitchTeamAsync() => RunActionAsync(_lobby.SwitchTeamAsync, "Couldn't switch teams");
@@ -425,6 +435,7 @@ public sealed partial class LobbyViewModel : ScreenViewModel
             DifficultyChoices: editable
                 ? BotDifficulties.Select(d => new BotDifficultyChoice(member, d.Value, d.Name,
                     d.Value == member.BotDifficulty || BotDifficultyName(member.BotDifficulty) == $"{d.Name} bot")).ToList()
-                : null);
+                : null,
+            Puuid: member.IsBot ? "" : member.Puuid);
     }
 }

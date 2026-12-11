@@ -348,7 +348,14 @@
         </DataTemplate>
 
         <DataTemplate x:Key="TeamMemberTemplate" x:DataType="vm:PartyMemberRow">
-            <Border Classes="teamRow" Classes.local="{Binding IsLocal}">
+            <Border Classes="teamRow" Classes.local="{Binding IsLocal}" ToolTip.Tip="Right-click to view profile">
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="View profile" IsEnabled="{Binding CanViewProfile}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).ViewProfileCommand}"
+                                  CommandParameter="{Binding}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,8" ColumnSpacing="12">
                     <Border Width="36" Height="36" CornerRadius="18" ClipToBounds="True"
                             Background="{DynamicResource SurfaceRaisedBrush}">
@@ -480,7 +487,14 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:PartyMemberRow">
-                            <Border Classes="member" Classes.local="{Binding IsLocal}">
+                            <Border Classes="member" Classes.local="{Binding IsLocal}" ToolTip.Tip="Right-click to view profile">
+                                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="View profile" IsEnabled="{Binding CanViewProfile}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).ViewProfileCommand}"
+                                  CommandParameter="{Binding}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
                                 <Panel>
                                     <!-- Glow behind the crest -->
                                     <Ellipse Classes="crestGlow" Width="170" Height="170" VerticalAlignment="Top" Margin="0,-6,0,0" />
