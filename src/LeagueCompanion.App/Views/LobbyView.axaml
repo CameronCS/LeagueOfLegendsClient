@@ -354,6 +354,12 @@
                         <MenuItem Header="View profile" IsEnabled="{Binding CanViewProfile}"
                                   Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).ViewProfileCommand}"
                                   CommandParameter="{Binding}" />
+                        <MenuItem Header="Promote to party owner" IsVisible="{Binding CanManage}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).PromoteCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Remove from party" IsVisible="{Binding CanManage}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).KickCommand}"
+                                  CommandParameter="{Binding}" />
                     </ContextMenu>
                 </Border.ContextMenu>
                 <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,8" ColumnSpacing="12">
@@ -492,6 +498,12 @@
                     <ContextMenu>
                         <MenuItem Header="View profile" IsEnabled="{Binding CanViewProfile}"
                                   Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).ViewProfileCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Promote to party owner" IsVisible="{Binding CanManage}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).PromoteCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Remove from party" IsVisible="{Binding CanManage}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).KickCommand}"
                                   CommandParameter="{Binding}" />
                     </ContextMenu>
                 </Border.ContextMenu>

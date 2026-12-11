@@ -182,6 +182,18 @@ public sealed class LobbyService : IDisposable
         return LogResult(_api.SwitchTeamAsync(target), $"switch to {target}");
     }
 
+    /// <summary>Hands the party to another player. Only the current owner can.</summary>
+    public Task<LcuResult> PromoteAsync(PartyMember member) =>
+        member.SummonerId > 0
+            ? LogResult(_api.PromoteMemberAsync(member.SummonerId), $"promote {member.RiotId ?? member.Puuid}")
+            : Task.FromResult<LcuResult>(new LcuError(LcuErrorKind.InvalidRequest, "That player has no summoner id."));
+
+    /// <summary>Removes a player from the party. Only the owner can.</summary>
+    public Task<LcuResult> KickAsync(PartyMember member) =>
+        member.SummonerId > 0
+            ? LogResult(_api.KickMemberAsync(member.SummonerId), $"kick {member.RiotId ?? member.Puuid}")
+            : Task.FromResult<LcuResult>(new LcuError(LcuErrorKind.InvalidRequest, "That player has no summoner id."));
+
     public Task<LcuResult> StartCustomAsync() => LogResult(_api.StartCustomGameAsync(), "start the custom game");
 
     public Task<LcuResult> SetPositionsAsync(Position first, Position second)

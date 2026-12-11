@@ -33,8 +33,11 @@ public sealed record PartyMemberRow(
     string Name, string Detail, string PositionsText, bool IsLeader, bool IsReady, bool IsLocal,
     RemoteImage? Icon = null, Geometry? FirstRoleIcon = null, Geometry? SecondRoleIcon = null,
     PartyMember? Bot = null, IReadOnlyList<BotLaneChoice>? LaneChoices = null,
-    IReadOnlyList<BotDifficultyChoice>? DifficultyChoices = null, string Puuid = "")
+    IReadOnlyList<BotDifficultyChoice>? DifficultyChoices = null, string Puuid = "", PartyMember? Manageable = null)
 {
+    /// <summary>I'm the party owner and this is another player: they can be promoted or removed.</summary>
+    public bool CanManage => Manageable is not null;
+
     /// <summary>Bots have no profile to open.</summary>
     public bool CanViewProfile => Puuid.Length > 0;
 
@@ -243,6 +246,16 @@ public sealed partial class LobbyViewModel : ScreenViewModel
         member is { CanViewProfile: true } ? _profile.OpenAsync(member.Puuid) : Task.CompletedTask;
 
     [RelayCommand]
+    private Task PromoteAsync(PartyMemberRow? row) => row?.Manageable is { } member
+        ? RunActionAsync(() => _lobby.PromoteAsync(member), "Couldn't make them the party owner")
+        : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task KickAsync(PartyMemberRow? row) => row?.Manageable is { } member
+        ? RunActionAsync(() => _lobby.KickAsync(member), "Couldn't remove them from the party")
+        : Task.CompletedTask;
+
+    [RelayCommand]
     private Task SwitchTeamAsync() => RunActionAsync(_lobby.SwitchTeamAsync, "Couldn't switch teams");
 
     [RelayCommand]
@@ -436,6 +449,7 @@ public sealed partial class LobbyViewModel : ScreenViewModel
                 ? BotDifficulties.Select(d => new BotDifficultyChoice(member, d.Value, d.Name,
                     d.Value == member.BotDifficulty || BotDifficultyName(member.BotDifficulty) == $"{d.Name} bot")).ToList()
                 : null,
-            Puuid: member.IsBot ? "" : member.Puuid);
+            Puuid: member.IsBot ? "" : member.Puuid,
+            Manageable: !member.IsBot && !member.IsLocal && _lobby.Lobby?.LocalMember is { IsLeader: true } ? member : null);
     }
 }

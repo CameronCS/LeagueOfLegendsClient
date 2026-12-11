@@ -53,6 +53,12 @@ public interface ILobbyApi
 
     Task<LcuResult> StartCustomGameAsync(CancellationToken ct = default);
 
+    /// <summary>Makes a member the party owner: <c>POST /lol-lobby/v2/lobby/members/{summonerId}/promote</c>. Leader only.</summary>
+    Task<LcuResult> PromoteMemberAsync(long summonerId, CancellationToken ct = default);
+
+    /// <summary>Removes a member from the party: <c>POST /lol-lobby/v2/lobby/members/{summonerId}/kick</c>. Leader only.</summary>
+    Task<LcuResult> KickMemberAsync(long summonerId, CancellationToken ct = default);
+
     /// <summary>The lobby after any change, or null when it's gone (left, or the game started).</summary>
     event Action<Lobby?>? LobbyChanged;
 }
@@ -145,4 +151,10 @@ public sealed class LobbyApi : ILobbyApi
 
     public Task<LcuResult> StartCustomGameAsync(CancellationToken ct = default) =>
         _client.SendAsync(HttpMethod.Post, "/lol-lobby/v1/lobby/custom/start-champ-select", ct: ct);
+
+    public Task<LcuResult> PromoteMemberAsync(long summonerId, CancellationToken ct = default) =>
+        _client.SendAsync(HttpMethod.Post, $"{LobbyPath}/members/{summonerId}/promote", ct: ct);
+
+    public Task<LcuResult> KickMemberAsync(long summonerId, CancellationToken ct = default) =>
+        _client.SendAsync(HttpMethod.Post, $"{LobbyPath}/members/{summonerId}/kick", ct: ct);
 }
