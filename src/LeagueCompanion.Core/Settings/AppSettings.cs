@@ -61,4 +61,35 @@ public sealed record DraftPlan
 
     /// <summary>Picks in priority order; 0 marks an empty slot.</summary>
     public IReadOnlyList<int> PickChampionIds { get; init; } = [];
+
+    /// <summary>
+    /// Plans for particular roles, keyed by the <c>Position</c> name ("Top", "Jungle", "Middle", "Bottom", "Utility").
+    /// When you're assigned a role with picks here, that plan is used instead of the one above, so being filled
+    /// into a lane you don't play doesn't lock in your support main.
+    /// </summary>
+    public IReadOnlyDictionary<string, RolePlan> Roles { get; init; } = new Dictionary<string, RolePlan>();
+
+    /// <summary>
+    /// The plan to follow when assigned <paramref name="position"/>: that role's own picks if it has any, otherwise
+    /// the general plan. A role with no ban of its own keeps the general ban.
+    /// </summary>
+    public DraftPlan ForRole(string? position)
+    {
+        if (position is null || !Roles.TryGetValue(position, out var role) || !role.PickChampionIds.Any(id => id > 0))
+            return this;
+
+        return this with
+        {
+            BanChampionId = role.BanChampionId > 0 ? role.BanChampionId : BanChampionId,
+            PickChampionIds = role.PickChampionIds,
+        };
+    }
+}
+
+/// <summary>A ban and prioritized picks for one role.</summary>
+public sealed record RolePlan
+{
+    public int BanChampionId { get; init; }
+
+    public IReadOnlyList<int> PickChampionIds { get; init; } = [];
 }

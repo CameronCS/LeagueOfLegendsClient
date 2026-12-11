@@ -139,6 +139,21 @@
                               ToolTip.Tip="Ban and lock in for you on your turn, so you can queue and step away." />
             </Grid>
 
+            <!-- Which plan the slots below edit: any role, or one lane's -->
+            <ItemsControl ItemsSource="{Binding RoleOptions}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlanRoleOption">
+                        <ToggleButton Classes="chip" Content="{Binding Name}" IsChecked="{Binding IsSelected}" Margin="0,0,6,6" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Text="{Binding RoleHint}" FontSize="12" Classes="muted" TextWrapping="Wrap" />
+
             <StackPanel Orientation="Horizontal">
                 <ContentControl Content="{Binding Ban}" ContentTemplate="{StaticResource SlotTemplate}" />
                 <TextBlock Text="&#x203A;" FontSize="26" FontWeight="Light" Foreground="{DynamicResource EdgeStrongBrush}"

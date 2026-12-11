@@ -1,4 +1,5 @@
 using LeagueCompanion.Core.GameData;
+using LeagueCompanion.Core.Lobby;
 using LeagueCompanion.Core.Settings;
 using LeagueCompanion.Lcu;
 using Microsoft.Extensions.Logging;
@@ -61,6 +62,9 @@ public sealed class DraftAutopilot : IDisposable
     {
         if (!RunsIn(state))
             return null;
+
+        // Filled into a lane you don't play: use that role's plan, if you made one.
+        plan = plan.ForRole(state.Me is { Position: not (Position.Unselected or Position.Fill) } me ? me.Position.ToString() : null);
 
         if (action.Kind == ActionKind.Ban)
         {

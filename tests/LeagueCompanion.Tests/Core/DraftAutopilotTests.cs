@@ -28,6 +28,37 @@ public class DraftAutopilotTests
 
     private static readonly HashSet<int> All = [Ahri, Lux, Zed, Yasuo];
 
+    private static ChampSelectState StateAs(Position position) =>
+        new(new QueueInfo(420, "Ranked"), ChampSelectPhase.BanPick, "BAN_PICK", null,
+            [new TeamSlot(9, true, null, position, 0, false, false, 0, 0, 0)], [], [], [], null, true);
+
+    [Fact]
+    public void Pick_UsesTheAssignedRolesPlan_WhenItHasPicks()
+    {
+        var plan = Plan with { Roles = new Dictionary<string, RolePlan> { ["Top"] = new() { PickChampionIds = [Zed] } } };
+        var action = new MyAction(2, ActionKind.Pick, 0, IsInProgress: true);
+
+        Assert.Equal(Zed, DraftAutopilot.Choose(plan, StateAs(Position.Top), action, All, All));
+    }
+
+    [Fact]
+    public void Pick_FallsBackToTheGeneralPlan_ForARoleWithoutOne()
+    {
+        var plan = Plan with { Roles = new Dictionary<string, RolePlan> { ["Top"] = new() { PickChampionIds = [Zed] } } };
+        var action = new MyAction(2, ActionKind.Pick, 0, IsInProgress: true);
+
+        Assert.Equal(Ahri, DraftAutopilot.Choose(plan, StateAs(Position.Middle), action, All, All));
+    }
+
+    [Fact]
+    public void Ban_KeepsTheGeneralBan_WhenTheRolePlanHasNone()
+    {
+        var plan = Plan with { Roles = new Dictionary<string, RolePlan> { ["Top"] = new() { PickChampionIds = [Zed] } } };
+        var action = new MyAction(1, ActionKind.Ban, 0, IsInProgress: true);
+
+        Assert.Equal(Yasuo, DraftAutopilot.Choose(plan, StateAs(Position.Top), action, All, All));
+    }
+
     [Fact]
     public void Ban_UsesPlannedBan_WhenBannable()
     {

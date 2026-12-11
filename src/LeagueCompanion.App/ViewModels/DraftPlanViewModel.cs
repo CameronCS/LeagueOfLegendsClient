@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using LeagueCompanion.App.Services;
 using LeagueCompanion.Core.ChampSelect;
 using LeagueCompanion.Core.GameData;
+using LeagueCompanion.Core.Lobby;
 using LeagueCompanion.Core.Settings;
 
 namespace LeagueCompanion.App.ViewModels;
@@ -40,6 +41,35 @@ public sealed partial class PlanSlotViewModel(DraftPlanViewModel owner, string l
     private void Clear() => Picker.Assign(this, null);
 }
 
+/// <summary>One choice in the role selector: the general plan (<see cref="Role"/> null) or one lane's.</summary>
+public sealed class PlanRoleOption(DraftPlanViewModel owner, Position? role, string name) : ObservableObject
+{
+    private bool _isSelected;
+
+    public Position? Role { get; } = role;
+
+    public string Name { get; } = name;
+
+    /// <summary>Two-way for the toggle button. Unchecking the current role does nothing: one is always selected.</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (value)
+                owner.SelectRole(this);
+            else
+                OnPropertyChanged();
+        }
+    }
+
+    internal void SetSelected(bool selected)
+    {
+        _isSelected = selected;
+        OnPropertyChanged(nameof(IsSelected));
+    }
+}
+
 /// <summary>
 /// Edits the pre-planned champ select (one ban, three picks in priority order) and turns the autopilot
 /// on and off. Saved to settings on every change, so it carries over between sessions.
@@ -53,6 +83,12 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
     private Dictionary<int, ChampionTile> _tiles = [];
     private bool _loading;
 
+    // The slots show one plan at a time: the general one, or a lane's. The others wait here until saved.
+    private PlanRoleOption _selectedRole;
+    private int _generalBan;
+    private IReadOnlyList<int> _generalPicks = [];
+    private Dictionary<string, RolePlan> _rolePlans = [];
+
     public DraftPlanViewModel(
         ISettingsStore settings, GameDataService gameData, AssetImageCache images, DraftAutopilot autopilot)
     {
@@ -64,13 +100,22 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         Ban = new PlanSlotViewModel(this, "BAN", isBan: true);
         Picks = [new(this, "1ST", false), new(this, "2ND", false), new(this, "3RD", false)];
 
+        RoleOptions =
+        [
+            new PlanRoleOption(this, null, "Any role"),
+            .. Positions.Selectable.Where(p => p != Position.Fill).Select(p => new PlanRoleOption(this, p, Positions.DisplayName(p))),
+        ];
+        _selectedRole = RoleOptions[0];
+        _selectedRole.SetSelected(true);
+
         var plan = settings.Current.DraftPlan;
         _loading = true;
         IsEnabled = plan.Enabled;
         _loading = false;
-        Ban.ChampionId = plan.BanChampionId;
-        for (var i = 0; i < Picks.Count; i++)
-            Picks[i].ChampionId = i < plan.PickChampionIds.Count ? plan.PickChampionIds[i] : 0;
+        _generalBan = plan.BanChampionId;
+        _generalPicks = plan.PickChampionIds;
+        _rolePlans = plan.Roles.ToDictionary(kv => kv.Key, kv => kv.Value);
+        ShowPlan(_generalBan, _generalPicks);
 
         var loadChampionsCoalesced = Ui.Coalesce(LoadChampions);
         _gameData.Changed += loadChampionsCoalesced;
@@ -81,6 +126,16 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
     public PlanSlotViewModel Ban { get; }
 
     public IReadOnlyList<PlanSlotViewModel> Picks { get; }
+
+    /// <summary>"Any role" plus each lane: pick which plan the slots below edit.</summary>
+    public IReadOnlyList<PlanRoleOption> RoleOptions { get; }
+
+    /// <summary>A lane is selected, so say what an empty plan means.</summary>
+    public bool IsRoleSelected => _selectedRole.Role is not null;
+
+    public string RoleHint => _selectedRole.Role is { } role
+        ? $"Used when you're assigned {Positions.DisplayName(role)}. Leave it empty to use the Any role plan."
+        : "Used for any role you haven't made a plan for.";
 
     /// <summary>Autopilot on: ban and lock automatically in champ select.</summary>
     [ObservableProperty]
@@ -114,6 +169,39 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         : HasPicks
             ? "On: bans and locks in for you, first free pick wins."
             : "On, but add at least one pick.";
+
+    internal void SelectRole(PlanRoleOption option)
+    {
+        if (option == _selectedRole)
+            return;
+
+        Save(); // keeps the plan being left
+        _selectedRole.SetSelected(false);
+        _selectedRole = option;
+        option.SetSelected(true);
+
+        if (option.Role is { } role && _rolePlans.TryGetValue(role.ToString(), out var plan))
+            ShowPlan(plan.BanChampionId, plan.PickChampionIds);
+        else if (option.Role is null)
+            ShowPlan(_generalBan, _generalPicks);
+        else
+            ShowPlan(0, []);
+
+        OnPropertyChanged(nameof(IsRoleSelected));
+        OnPropertyChanged(nameof(RoleHint));
+    }
+
+    /// <summary>Fills the slots from a saved plan.</summary>
+    private void ShowPlan(int ban, IReadOnlyList<int> picks)
+    {
+        Ban.ChampionId = ban;
+        Ban.Champion = _tiles.GetValueOrDefault(ban);
+        for (var i = 0; i < Picks.Count; i++)
+        {
+            Picks[i].ChampionId = i < picks.Count ? picks[i] : 0;
+            Picks[i].Champion = _tiles.GetValueOrDefault(Picks[i].ChampionId);
+        }
+    }
 
     partial void OnIsEnabledChanged(bool value)
     {
@@ -172,7 +260,7 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         if (fixedIds)
             Save();
 
-        HasPicks = Picks.Any(p => p.ChampionId > 0);
+        HasPicks = _generalPicks.Any(id => id > 0) || _rolePlans.Values.Any(r => r.PickChampionIds.Any(id => id > 0));
         Filter();
     }
 
@@ -190,12 +278,28 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
 
     private void Save()
     {
-        HasPicks = Picks.Any(p => p.ChampionId > 0);
+        // The slots belong to whichever plan is showing; write them back to it first.
+        var picks = Picks.Select(p => p.ChampionId).ToList();
+        if (_selectedRole.Role is { } role)
+        {
+            if (Ban.ChampionId > 0 || picks.Any(id => id > 0))
+                _rolePlans[role.ToString()] = new RolePlan { BanChampionId = Ban.ChampionId, PickChampionIds = picks };
+            else
+                _rolePlans.Remove(role.ToString());
+        }
+        else
+        {
+            _generalBan = Ban.ChampionId;
+            _generalPicks = picks;
+        }
+
+        HasPicks = _generalPicks.Any(id => id > 0) || _rolePlans.Values.Any(r => r.PickChampionIds.Any(id => id > 0));
         var plan = new DraftPlan
         {
             Enabled = IsEnabled,
-            BanChampionId = Ban.ChampionId,
-            PickChampionIds = Picks.Select(p => p.ChampionId).ToList(),
+            BanChampionId = _generalBan,
+            PickChampionIds = _generalPicks,
+            Roles = new Dictionary<string, RolePlan>(_rolePlans),
         };
         _settings.Update(s => s with { DraftPlan = plan });
     }
