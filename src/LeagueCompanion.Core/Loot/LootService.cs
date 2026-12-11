@@ -90,8 +90,10 @@ public sealed record LootAction(
     int MaxRepeat);
 
 /// <summary>Reads Hextech loot and crafts with it.</summary>
-public sealed class LootService(ILootApi api, ILogger<LootService> logger)
+public sealed class LootService(ILootApi api, ICollectionApi collection, ILogger<LootService> logger)
 {
+    private Dictionary<int, SkinJson>? _skinData;
+
     private static readonly IReadOnlyDictionary<string, string> CurrencyNames = new Dictionary<string, string>
     {
         ["CURRENCY_champion"] = "Blue Essence",
@@ -157,7 +159,7 @@ public sealed class LootService(ILootApi api, ILogger<LootService> logger)
     {
         if (CheckPicks(reroll, picks, _counts) is { } problem)
             return Task.FromResult<LcuResult<IReadOnlyList<LootGain>>>(new LcuError(LcuErrorKind.InvalidRequest, problem));
-        return CraftCoreAsync(reroll.RecipeName, picks, 1, ct);
+        return CraftCoreAsync(reroll.RecipeName, picks, 1, ct, checkCollection: true);
     }
 
     /// <summary>Null when the picks make a valid reroll; otherwise what's wrong with them.</summary>
@@ -182,9 +184,11 @@ public sealed class LootService(ILootApi api, ILogger<LootService> logger)
     }
 
     private async Task<LcuResult<IReadOnlyList<LootGain>>> CraftCoreAsync(
-        string recipeName, IReadOnlyList<string> lootIds, int repeat, CancellationToken ct)
+        string recipeName, IReadOnlyList<string> lootIds, int repeat, CancellationToken ct, bool checkCollection = false)
     {
         var before = _counts;
+        // Rerolls put the permanent skin straight into the collection, never into loot.
+        var skinsBefore = checkCollection ? await OwnedSkinsAsync(ct) : null;
         var result = await api.CraftAsync(recipeName, lootIds, repeat, ct);
 
         // A craft that worked but replied with nothing (or something unexpected) still worked.
@@ -202,11 +206,67 @@ public sealed class LootService(ILootApi api, ILogger<LootService> logger)
         logger.LogInformation("Crafted {Recipe} x{Repeat}", recipeName, repeat);
         await RefreshAsync(ct);
 
-        // What actually went up in the inventory is the surest answer; the reply covers things that don't
-        // stay in loot (a skin unlocked straight into the collection).
-        var fromDiff = Diff(before, _counts, _raw);
-        return LcuResult<IReadOnlyList<LootGain>>.Success(fromDiff.Count > 0 ? fromDiff : fromReply);
+        // What actually went up in the loot is the surest answer, but not the whole answer: a reroll's skin
+        // goes to the collection (and comes with essence, which does show in loot). So everything is merged.
+        var gains = Merge(Diff(before, _counts, _raw), fromReply);
+        if (skinsBefore is not null)
+            gains = Merge(gains, await NewSkinsAsync(skinsBefore, ct));
+        return LcuResult<IReadOnlyList<LootGain>>.Success(gains);
     }
+
+    /// <summary>Both lists, without repeating an item; the rarest first, essence and keys last.</summary>
+    internal static IReadOnlyList<LootGain> Merge(IReadOnlyList<LootGain> first, IReadOnlyList<LootGain> second)
+    {
+        var ids = first.Select(g => g.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return [.. first.Concat(second.Where(g => !ids.Contains(g.Id)))
+            .OrderByDescending(g => g.Category == LootCategory.Other ? -1 : RarityRank(g.Rarity))];
+    }
+
+    private async Task<HashSet<int>?> OwnedSkinsAsync(CancellationToken ct)
+    {
+        var result = await collection.GetInventoryAsync("CHAMPION_SKIN", ct);
+        return result.IsSuccess ? result.Value.Select(i => i.ItemId).ToHashSet() : null;
+    }
+
+    /// <summary>Skins owned now that weren't before. The client adds them a moment after the craft returns.</summary>
+    private async Task<IReadOnlyList<LootGain>> NewSkinsAsync(HashSet<int> before, CancellationToken ct)
+    {
+        List<int> fresh = [];
+        for (var attempt = 0; attempt < 6 && fresh.Count == 0; attempt++)
+        {
+            if (attempt > 0)
+                await Task.Delay(400, ct);
+            if (await OwnedSkinsAsync(ct) is { } after)
+                fresh = [.. after.Except(before)];
+        }
+        if (fresh.Count == 0)
+            return [];
+
+        if (_skinData is null)
+        {
+            var data = await collection.GetAllSkinsAsync(ct);
+            if (data.IsSuccess)
+                _skinData = data.Value.Values.GroupBy(s => s.Id).ToDictionary(g => g.Key, g => g.First());
+        }
+        logger.LogInformation("Reroll unlocked skin(s) {Skins}", string.Join(", ", fresh));
+        return [.. fresh.Select(id => SkinGain(id, _skinData?.GetValueOrDefault(id)))];
+    }
+
+    internal static LootGain SkinGain(int skinId, SkinJson? skin) => new(
+        $"CHAMPION_SKIN_{skinId}",
+        skin?.Name ?? "New skin",
+        1,
+        skin?.Rarity switch
+        {
+            "kEpic" => "epic",
+            "kLegendary" => "legendary",
+            "kMythic" or "kTranscendent" => "mythic",
+            "kUltimate" or "kExalted" => "ultimate",
+            _ => "",
+        },
+        LootCategory.Skins,
+        skin?.TilePath,
+        skin?.SplashPath ?? skin?.TilePath);
 
     /// <summary>Stacks that grew (or appeared) between two inventory snapshots.</summary>
     internal static IReadOnlyList<LootGain> Diff(

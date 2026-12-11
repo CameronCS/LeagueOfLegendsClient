@@ -107,4 +107,11 @@ public class CollectionServiceTests
         Assert.Equal("Baron", result[1].Name);
         Assert.Equal("20240101T000000.000Z", result[1].AcquiredAt);
     }
+
+    [Theory]
+    [InlineData("20261113T172259.000Z", "20261113T172259.000Z")]
+    [InlineData("2026-12-11T10:29:07.123Z", "20261211T102907.123Z")] // a rerolled skin's date
+    [InlineData(null, "")]
+    public void PurchaseDates_SortTheSameWhateverTheirFormat(string? raw, string expected) =>
+        Assert.Equal(expected, CollectionService.SortableDate(raw));
 }

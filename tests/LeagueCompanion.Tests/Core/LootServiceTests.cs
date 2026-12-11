@@ -186,6 +186,31 @@ public class LootServiceTests
     }
 
     [Fact]
+    public void Merge_KeepsTheRerolledSkin_AlongsideTheEssence()
+    {
+        var essence = new LootGain("CURRENCY_cosmetic", "Orange Essence", 100, "", LootCategory.Other, null, null);
+        var skin = LootService.SkinGain(142033,
+            new SkinJson { Id = 142033, Name = "Dark Star Zoe", Rarity = "kEpic", SplashPath = "/zoe.jpg" });
+
+        var gains = LootService.Merge([essence], [skin, essence]);
+
+        Assert.Equal(2, gains.Count); // the essence isn't counted twice
+        Assert.Equal("Dark Star Zoe", gains[0].Name); // the skin before the essence
+        Assert.Equal("epic", gains[0].Rarity);
+        Assert.Equal(LootCategory.Skins, gains[0].Category);
+        Assert.Equal("/zoe.jpg", gains[0].SplashPath);
+    }
+
+    [Fact]
+    public void SkinGain_WithoutGameData_StillShowsSomething()
+    {
+        var gain = LootService.SkinGain(7, null);
+
+        Assert.Equal("New skin", gain.Name);
+        Assert.Equal("CHAMPION_SKIN_7", gain.Id);
+    }
+
+    [Fact]
     public void Gains_UnexpectedReply_IsEmptyNotAnError()
     {
         using var doc = JsonDocument.Parse("[]");

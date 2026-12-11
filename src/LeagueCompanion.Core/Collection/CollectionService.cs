@@ -1,3 +1,4 @@
+using System.Globalization;
 using LeagueCompanion.Core.GameData;
 using LeagueCompanion.Core.Summoner;
 using LeagueCompanion.Lcu;
@@ -201,12 +202,28 @@ public sealed class CollectionService(
         return LcuResult<IReadOnlyList<CollectionItem>>.Success(BuildItems(kind, entries(catalog.Value), inventory.Value));
     }
 
+    /// <summary>
+    /// The client's purchase dates come as "20261113T172259.000Z", but things granted outside the store (a
+    /// rerolled skin) come as ISO "2026-12-11T10:29:07.123Z". As text those sort wrong against each other,
+    /// so both become the compact form.
+    /// </summary>
+    internal static string SortableDate(string? date)
+    {
+        if (string.IsNullOrWhiteSpace(date))
+            return "";
+        if (!date.Contains('-', StringComparison.Ordinal))
+            return date;
+        return DateTimeOffset.TryParse(date, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed)
+            ? parsed.UtcDateTime.ToString("yyyyMMdd'T'HHmmss.fff'Z'", CultureInfo.InvariantCulture)
+            : date;
+    }
+
     internal static IReadOnlyList<CollectionItem> BuildItems(
         CollectionKind kind,
         IEnumerable<(int Id, string? Name, string? Detail, string? ImagePath, int ChampionId)> entries,
         IReadOnlyList<InventoryItem> inventory)
     {
-        var acquired = inventory.GroupBy(i => i.ItemId).ToDictionary(g => g.Key, g => g.First().PurchaseDate ?? "");
+        var acquired = inventory.GroupBy(i => i.ItemId).ToDictionary(g => g.Key, g => SortableDate(g.First().PurchaseDate));
 
         return entries
             .Where(e => e.Id >= 0 && !string.IsNullOrWhiteSpace(e.Name))

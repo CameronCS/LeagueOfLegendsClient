@@ -129,6 +129,9 @@ public sealed partial class CollectionGridViewModel(
     [ObservableProperty]
     public partial string? CapText { get; set; }
 
+    /// <summary>Loads on next show: something may have been unlocked since (a reroll, a purchase).</summary>
+    public void Invalidate() => IsLoaded = false;
+
     public async Task EnsureLoadedAsync()
     {
         if (IsLoaded || IsLoading)
@@ -150,6 +153,7 @@ public sealed partial class CollectionGridViewModel(
         ErrorMessage = null;
         IsLoaded = true;
         _all = result.Value;
+        _tiles.Clear(); // tiles hold their item, ownership included: rebuild them from the fresh list
         CountText = $"{_all.Count(i => i.Owned):N0} of {_all.Count:N0} {noun}s owned";
         Filter();
     }
@@ -449,6 +453,9 @@ public sealed partial class CollectionViewModel : ViewModelBase
     public async Task OpenAsync()
     {
         IsOpen = true;
+        // Fresh on every open: a skin from a reroll or the store should be there (and newest).
+        foreach (var stale in new[] { Skins, Icons, Wards, Emotes })
+            stale.Invalidate();
         SelectedChampion = null;
         SelectedRole ??= Roles[0];
         SelectedOwnership ??= Ownerships[0];

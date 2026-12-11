@@ -83,6 +83,9 @@ public sealed record SkinJson
     public string? TilePath { get; init; }
 
     public string? SplashPath { get; init; }
+
+    /// <summary>"kNoRarity", "kEpic", "kLegendary", "kMythic", "kUltimate"...</summary>
+    public string? Rarity { get; init; }
 }
 
 /// <summary>One entry of <c>/lol-game-data/assets/v1/summoner-icons.json</c>.</summary>
