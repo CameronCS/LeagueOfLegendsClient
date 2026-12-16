@@ -21,6 +21,9 @@ public partial class MainWindow : Window
         {
             vm.ReadyCheck.AttentionRequested += BringToFront;
             vm.Invites.AttentionRequested += BringToFront;
+            // The browser page is a native window that would cover the popup, so it steps aside.
+            vm.ReadyCheck.AttentionRequested += vm.Browser.Hide;
+            vm.Invites.AttentionRequested += vm.Browser.Hide;
             vm.Themes.ThemeChanged += ApplyWindowTheme;
             ApplyWindowTheme(vm.Themes.Current);
         }
@@ -69,6 +72,14 @@ public partial class MainWindow : Window
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+
+        // Ctrl+B: show or hide the browser, from anywhere in the app.
+        if (!e.Handled && e.Key == Key.B && e.KeyModifiers == KeyModifiers.Control && DataContext is MainWindowViewModel browserVm)
+        {
+            browserVm.ToggleBrowser();
+            e.Handled = true;
+            return;
+        }
 
         // Ctrl + / Ctrl - / Ctrl 0: UI scale, from anywhere.
         if (!e.Handled && e.KeyModifiers.HasFlag(KeyModifiers.Control) && DataContext is MainWindowViewModel scaleVm)

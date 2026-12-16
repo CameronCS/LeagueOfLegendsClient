@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.RosterView"
+             x:DataType="vm:RosterViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="PlayerRow" x:DataType="vm:TeamSlotRow">
+            <Border Classes="card" Padding="10,8" Margin="0,0,0,6">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Border Width="44" Height="44" CornerRadius="{DynamicResource CardCornerRadius}" ClipToBounds="True"
+                            Background="#0AFFFFFF">
+                        <Image Source="{Binding Champion.Icon, FallbackValue={x:Null}}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="{Binding ChampionName}" FontSize="12" Classes="muted" />
+                            <TextBlock Text="{Binding PositionText}" FontSize="12" Classes="faint" IsVisible="{Binding HasPosition}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                IsVisible="{Binding CanOpenExternal}">
+                        <Button Content="OP.GG" Classes="ghost"
+                                Command="{Binding $parent[UserControl].((vm:RosterViewModel)DataContext).OpenOpGgCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Content="Blitz" Classes="ghost"
+                                Command="{Binding $parent[UserControl].((vm:RosterViewModel)DataContext).OpenBlitzCommand}"
+                                CommandParameter="{Binding}" />
+                        <Button Content="+ Friend" Classes="ghost" IsVisible="{Binding CanAddFriend}"
+                                Command="{Binding $parent[UserControl].((vm:RosterViewModel)DataContext).AddFriendCommand}"
+                                CommandParameter="{Binding}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="MATCH" Classes="eyebrow" />
+                <TextBlock Text="Players" Classes="title" />
+                <TextBlock Text="Enemy names appear once the game starts loading." Classes="muted" FontSize="12" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Close" Classes="accent" Command="{Binding CloseCommand}" VerticalAlignment="Top" />
+        </Grid>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ErrorMessage}" Classes="error" Margin="0,0,0,8"
+                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ScrollViewer>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="20">
+                <StackPanel>
+                    <TextBlock Text="YOUR TEAM" Classes="eyebrow" Foreground="{DynamicResource AzureBrush}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Allies}" ItemTemplate="{StaticResource PlayerRow}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="ENEMY TEAM" Classes="eyebrow" Foreground="{DynamicResource CrimsonBrush}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Enemies}" ItemTemplate="{StaticResource PlayerRow}" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

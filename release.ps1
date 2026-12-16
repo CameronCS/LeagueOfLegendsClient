@@ -39,7 +39,7 @@ if ($Upload) {
 
 Write-Host 'Packing...'
 vpk pack --packId LolBetterClient --packTitle 'Lol Better Client' --packVersion $Version `
-    --packDir $publish --mainExe LeagueCompanion.App.exe --icon (Join-Path $root 'src\LeagueCompanion.App\Assets\app.ico') `
+    --packDir $publish --mainExe LeagueCompanion.App.exe --runtime $Runtime --icon (Join-Path $root 'src\LeagueCompanion.App\Assets\app.ico') `
     --outputDir $releases
 if ($LASTEXITCODE -ne 0) { throw 'vpk pack failed.' }
 

@@ -61,6 +61,7 @@ internal static class AppHost
         services.AddSingleton<LcuClient>();
         services.AddSingleton<ILcuConnection>(sp => sp.GetRequiredService<LcuClient>());
         services.AddSingleton<IGameflowApi, GameflowApi>();
+        services.AddSingleton<IGameSessionApi, GameSessionApi>();
         services.AddSingleton<ISummonerApi, SummonerApi>();
         services.AddSingleton<IRiotClientApi, RiotClientApi>();
         services.AddSingleton<ILobbyApi, LobbyApi>();
@@ -125,6 +126,7 @@ internal static class AppHost
         services.AddSingleton<AssetImageCache>();
         services.AddSingleton<IconFactory>();
         services.AddSingleton<BrowserViewModel>();
+        services.AddSingleton<RosterViewModel>();
         services.AddSingleton<ExternalProfileLinks>();
         services.AddSingleton<ChampSelectViewModel>();
         services.AddSingleton<DraftPlanViewModel>();

@@ -61,8 +61,10 @@ public partial class MainWindowViewModel : ViewModelBase
         ThemesViewModel themes,
         LootViewModel loot,
         BrowserViewModel browser,
-        UpdateService updates)
+        UpdateService updates,
+        RosterViewModel roster)
     {
+        Roster = roster;
         _updates = updates;
         _updates.Changed += () => Dispatcher.UIThread.Post(SyncUpdate);
         Browser = browser;
@@ -101,7 +103,7 @@ public partial class MainWindowViewModel : ViewModelBase
         CurrentScreen = _screens[GameScreen.Home];
 
         // The nav rail lights up whichever overlay is open, or Play when none is.
-        foreach (var overlay in new System.ComponentModel.INotifyPropertyChanged[] { Profile, Collection, RuneEditor, Themes, Loot })
+        foreach (var overlay in new System.ComponentModel.INotifyPropertyChanged[] { Profile, Collection, RuneEditor, Themes, Loot, Roster, Browser })
         {
             overlay.PropertyChanged += (_, e) =>
             {
@@ -289,7 +291,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void DismissToast(ChatToast toast) => Toasts.Remove(toast);
 
     /// <summary>True when no overlay (profile, collection, runes, themes) is open: you're looking at the game screen.</summary>
-    public bool IsPlayActive => !Profile.IsOpen && !Collection.IsOpen && !RuneEditor.IsOpen && !Themes.IsOpen && !Loot.IsOpen && !Browser.IsOpen;
+    public bool IsPlayActive => !Profile.IsOpen && !Collection.IsOpen && !RuneEditor.IsOpen && !Themes.IsOpen && !Loot.IsOpen && !Roster.IsOpen && !Browser.IsOpen;
 
     /// <summary>The friends and chat drawer on the right.</summary>
     [ObservableProperty]
@@ -331,6 +333,34 @@ public partial class MainWindowViewModel : ViewModelBase
             Themes.CloseCommand.Execute(null);
         if (Loot.IsOpen)
             Loot.CloseCommand.Execute(null);
+        if (Roster.IsOpen)
+            Roster.CloseCommand.Execute(null);
+        if (Browser.IsOpen)
+            Browser.Hide();
+    }
+
+    /// <summary>The players of this or the last match, kept after champ select.</summary>
+    public RosterViewModel Roster { get; }
+
+    [RelayCommand]
+    private void OpenRoster()
+    {
+        CloseOverlays();
+        Roster.OpenCommand.Execute(null);
+    }
+
+    /// <summary>Shows or hides the built-in browser over whatever screen you're on.</summary>
+    [RelayCommand]
+    public void ToggleBrowser()
+    {
+        if (Browser.IsOpen)
+        {
+            Browser.Hide();
+            return;
+        }
+
+        CloseOverlays();
+        Browser.Show();
     }
 
     [ObservableProperty]

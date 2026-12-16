@@ -6,8 +6,8 @@ using Microsoft.Web.WebView2.Core;
 namespace LeagueCompanion.App.Controls;
 
 /// <summary>
-/// A WebView2 (Edge) page inside an Avalonia window. It's a native child window, so Avalonia content can't be drawn over it;
-/// create it only while it's shown and drop it afterwards, which also frees the browser process.
+/// A WebView2 (Edge) page inside an Avalonia window. It's a native child window, so Avalonia content can't be drawn over it.
+/// It keeps its page while hidden (IsVisible false); remove it from the tree to close it and free the browser process.
 /// </summary>
 public sealed class WebViewHost : NativeControlHost
 {
@@ -15,9 +15,15 @@ public sealed class WebViewHost : NativeControlHost
     private string? _pending;
     private bool _destroyed;
 
+    // One browser environment for every tab, so they share cookies and sign-ins and start faster.
+    private static Task<CoreWebView2Environment>? _environment;
+
     public event Action<string>? AddressChanged;
     public event Action<string>? TitleChanged;
     public event Action? Failed;
+
+    /// <summary>The page asked for a new window; the browser opens it as a new tab.</summary>
+    public event Action<string>? NewWindowRequested;
 
     public void Navigate(string url)
     {
@@ -58,6 +64,16 @@ public sealed class WebViewHost : NativeControlHost
         base.DestroyNativeControlCore(control);
     }
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        // The page is a native window that would otherwise stay drawn on top while its tab or the whole panel is hidden.
+        // (BrowserView sets IsVisible on every page, so it doesn't need to watch the ancestors.)
+        if (change.Property == IsVisibleProperty && _controller is not null)
+            _controller.IsVisible = IsVisible;
+    }
+
     protected override Size ArrangeOverride(Size finalSize)
     {
         var size = base.ArrangeOverride(finalSize);
@@ -71,7 +87,7 @@ public sealed class WebViewHost : NativeControlHost
         {
             var dataFolder = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LeagueCompanion", "WebView2");
-            var environment = await CoreWebView2Environment.CreateAsync(null, dataFolder);
+            var environment = await (_environment ??= CoreWebView2Environment.CreateAsync(null, dataFolder));
             var controller = await environment.CreateCoreWebView2ControllerAsync(hwnd);
 
             if (_destroyed)
@@ -81,6 +97,7 @@ public sealed class WebViewHost : NativeControlHost
             }
 
             _controller = controller;
+            controller.IsVisible = IsVisible;
             UpdateBounds(Bounds.Size);
 
             var core = controller.CoreWebView2;
@@ -88,11 +105,14 @@ public sealed class WebViewHost : NativeControlHost
             core.Settings.IsStatusBarEnabled = false;
             core.SourceChanged += (_, _) => AddressChanged?.Invoke(core.Source);
             core.DocumentTitleChanged += (_, _) => TitleChanged?.Invoke(core.DocumentTitle);
-            // Links that want a new window stay in this one
+            // Links that want a new window get a new tab
             core.NewWindowRequested += (_, e) =>
             {
                 e.Handled = true;
-                core.Navigate(e.Uri);
+                if (NewWindowRequested is { } open)
+                    open(e.Uri);
+                else
+                    core.Navigate(e.Uri);
             };
 
             if (_pending is { } url)

@@ -322,6 +322,10 @@
         <Style Selector="Button.tile.unavailable">
             <Setter Property="Opacity" Value="0.3" />
         </Style>
+        <!-- Picked by someone: dimmed -->
+        <Style Selector="Button.tile.picked">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
         <!-- Banned: greyed, red edge, struck through -->
         <Style Selector="Button.tile.banned">
             <Setter Property="Opacity" Value="0.45" />
@@ -724,7 +728,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:ChampionTile">
                                         <Button Classes="tile" Classes.hovered="{Binding IsHovered}"
-                                                Classes.unavailable="{Binding !IsSelectable}" Classes.banned="{Binding IsBanned}"
+                                                Classes.unavailable="{Binding !IsSelectable}" Classes.banned="{Binding IsBanned}" Classes.picked="{Binding IsPicked}"
                                                 Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).HoverCommand}"
                                                 CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}">
                                             <StackPanel Spacing="5">
@@ -735,6 +739,7 @@
                                                             <Image Source="{Binding Icon}" />
                                                             <!-- Banned: a dark wash and a red strike -->
                                                             <Border Background="{DynamicResource Ink60}" IsVisible="{Binding IsBanned}" />
+                                                            <Border Background="{DynamicResource Ink60}" IsVisible="{Binding IsPicked}" />
                                                             <Line StartPoint="6,54" EndPoint="54,6" Stroke="{DynamicResource CrimsonBrush}"
                                                                   StrokeThickness="3" StrokeLineCap="Round"
                                                                   IsVisible="{Binding IsBanned}" />

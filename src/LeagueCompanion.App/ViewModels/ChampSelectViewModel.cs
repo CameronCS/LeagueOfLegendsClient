@@ -797,6 +797,10 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         IEnumerable<ChampionTile> candidates = byName.Values;
 
         var banned = state is null ? new HashSet<int>() : state.MyBans.Concat(state.TheirBans).ToHashSet();
+        // Locked picks (mine, allies', enemies'): nobody else can take these in draft.
+        var picked = state is null
+            ? new HashSet<int>()
+            : state.MyTeam.Concat(state.TheirTeam).Where(s => s.IsLocked && s.ChampionId > 0).Select(s => s.ChampionId).ToHashSet();
 
         if (!string.IsNullOrWhiteSpace(SearchText))
             candidates = candidates.Where(t => t.Name.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -813,6 +817,7 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
             tile.IsSelectable = action is not null && (allowed.Count == 0 || allowed.Contains(tile.Id));
             tile.IsHovered = action is not null && tile.Id == action.ChampionId;
             tile.IsBanned = banned.Contains(tile.Id);
+            tile.IsPicked = picked.Contains(tile.Id);
         }
 
         // Same champions in the same order (the usual case: a hover or timer update): keep the list, so the
@@ -844,7 +849,7 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         IsHurry = IsMyTurn && left.TotalSeconds <= 10;
     }
 
-    private ChampionTile? TileFor(int championId) => _tiles.GetValueOrDefault(championId);
+    internal ChampionTile? TileFor(int championId) => _tiles.GetValueOrDefault(championId);
 
     private TeamSlotRow ToRow(TeamSlot slot) => new(
         Name: slot.IsLocal ? $"{slot.Name ?? "You"} (you)" : slot.Name ?? "",

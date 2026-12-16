@@ -396,6 +396,21 @@
                                 <TextBlock Text="COLLECTION" />
                             </StackPanel>
                         </Button>
+                        <Button Classes="rail" Classes.active="{Binding Roster.IsOpen}" Command="{Binding OpenRosterCommand}"
+                                IsVisible="{Binding Roster.HasRoster}"
+                                ToolTip.Tip="This match's players: open them on OP.GG or Blitz, or add them">
+                            <StackPanel Spacing="5">
+                                <Path Data="M5.5,7 A2.3,2.3 0 1 1 5.5,2.4 A2.3,2.3 0 1 1 5.5,7 Z M1.5,14 C1.5,10.5 3,9 5.5,9 C8,9 9.5,10.5 9.5,14 M11.5,6.5 A2,2 0 1 0 11.5,2.5 M11,9 C13.5,9 14.5,10.5 14.5,14" />
+                                <TextBlock Text="MATCH" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="rail" Classes.active="{Binding Browser.IsOpen}" Command="{Binding ToggleBrowserCommand}"
+                                ToolTip.Tip="Browser (Ctrl+B): OP.GG, Blitz and the web, over any screen">
+                            <StackPanel Spacing="5">
+                                <Path Data="M8,1.5 A6.5,6.5 0 1 1 8,14.5 A6.5,6.5 0 1 1 8,1.5 Z M1.5,8 H14.5 M8,1.5 C5.5,4 5.5,12 8,14.5 M8,1.5 C10.5,4 10.5,12 8,14.5" />
+                                <TextBlock Text="WEB" />
+                            </StackPanel>
+                        </Button>
                         <Button Classes="rail" Classes.active="{Binding Loot.IsOpen}" Command="{Binding OpenLootCommand}"
                                 ToolTip.Tip="Hextech crafting: chests, shards and essence">
                             <StackPanel Spacing="5">
@@ -580,6 +595,13 @@
                 <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Collection.IsOpen}" fx:Reveal.OnShow="True">
                     <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1200">
                         <views:CollectionView DataContext="{Binding Collection}" />
+                    </Border>
+                </Border>
+
+                <!-- Match roster: this match's players, kept after champ select -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Roster.IsOpen}" fx:Reveal.OnShow="True">
+                    <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1100">
+                        <views:RosterView DataContext="{Binding Roster}" />
                     </Border>
                 </Border>
 

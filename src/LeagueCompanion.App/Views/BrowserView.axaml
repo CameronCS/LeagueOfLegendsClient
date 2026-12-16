@@ -3,19 +3,86 @@
              xmlns:vm="using:LeagueCompanion.App.ViewModels"
              x:Class="LeagueCompanion.App.Views.BrowserView"
              x:DataType="vm:BrowserViewModel">
+    <UserControl.Styles>
+        <Style Selector="Button.tab">
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MaxWidth" Value="200" />
+            <Setter Property="CornerRadius" Value="8,0,0,8" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.tabClose">
+            <Setter Property="Padding" Value="7,6" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="0,8,8,0" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.tab.active, Button.tabClose.active">
+            <Setter Property="Background" Value="{DynamicResource Accent18}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
     <DockPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="0,0,0,10" ColumnSpacing="6">
+        <!-- Tabs -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+            <ItemsControl ItemsSource="{Binding Tabs}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:BrowserTab">
+                        <StackPanel Orientation="Horizontal" Spacing="0">
+                            <Button Classes="tab" Classes.active="{Binding IsActive}" Content="{Binding Header}"
+                                    Command="{Binding $parent[UserControl].((vm:BrowserViewModel)DataContext).SelectTabCommand}"
+                                    CommandParameter="{Binding}" />
+                            <Button Classes="tabClose" Classes.active="{Binding IsActive}" Content="×"
+                                    ToolTip.Tip="Close tab"
+                                    Command="{Binding $parent[UserControl].((vm:BrowserViewModel)DataContext).CloseTabCommand}"
+                                    CommandParameter="{Binding}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="+" ToolTip.Tip="New tab" Command="{Binding NewTabCommand}" IsEnabled="{Binding CanAddTab}"
+                    Padding="12,6" MinHeight="0" />
+        </StackPanel>
+
+        <!-- Address bar -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="0,0,0,8" ColumnSpacing="6">
             <Button Grid.Column="0" Content="←" ToolTip.Tip="Back" Click="OnBack" />
             <Button Grid.Column="1" Content="→" ToolTip.Tip="Forward" Click="OnForward" />
             <Button Grid.Column="2" Content="⟳" ToolTip.Tip="Reload" Click="OnReload" />
-            <StackPanel Grid.Column="3" Margin="8,0" VerticalAlignment="Center" Spacing="1">
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding Address}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
-            </StackPanel>
+            <TextBox Grid.Column="3" Text="{Binding AddressInput}" Watermark="Search or enter an address"
+                     CornerRadius="99" Padding="16,8" VerticalContentAlignment="Center">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding GoCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
             <Button Grid.Column="4" Content="Open in browser" Command="{Binding OpenExternallyCommand}" />
-            <Button Grid.Column="5" Content="Close" Classes="accent" Command="{Binding CloseCommand}" />
+            <Button Grid.Column="5" Content="Hide" Classes="accent" Command="{Binding CloseCommand}"
+                    ToolTip.Tip="Hide the browser (your tabs stay open). Ctrl+B toggles it." />
         </Grid>
-        <!-- The WebView is added here while the panel is open -->
-        <Border x:Name="Slot" Background="{DynamicResource SurfaceDeepBrush}" CornerRadius="8" ClipToBounds="True" />
+
+        <!-- Quick links -->
+        <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding QuickLinks}" Margin="0,0,0,10">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:QuickLink">
+                    <Button Classes="ghost" Content="{Binding Name}" Padding="12,4" MinHeight="0"
+                            Command="{Binding $parent[UserControl].((vm:BrowserViewModel)DataContext).GoToCommand}"
+                            CommandParameter="{Binding}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Every open tab's page sits here; only the active one is visible -->
+        <Grid x:Name="Slot" Background="{DynamicResource SurfaceDeepBrush}" ClipToBounds="True" />
     </DockPanel>
 </UserControl>

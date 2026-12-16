@@ -32,6 +32,10 @@ public sealed partial class ChampionTile : ObservableObject
     [ObservableProperty]
     public partial bool IsBanned { get; set; }
 
+    /// <summary>Already locked in by someone this champ select (drawn greyed out).</summary>
+    [ObservableProperty]
+    public partial bool IsPicked { get; set; }
+
     /// <summary>Currently hovered by my action.</summary>
     [ObservableProperty]
     public partial bool IsHovered { get; set; }
