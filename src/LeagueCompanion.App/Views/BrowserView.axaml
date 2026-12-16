@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LeagueCompanion.App.ViewModels"
+             x:Class="LeagueCompanion.App.Views.BrowserView"
+             x:DataType="vm:BrowserViewModel">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="0,0,0,10" ColumnSpacing="6">
+            <Button Grid.Column="0" Content="←" ToolTip.Tip="Back" Click="OnBack" />
+            <Button Grid.Column="1" Content="→" ToolTip.Tip="Forward" Click="OnForward" />
+            <Button Grid.Column="2" Content="⟳" ToolTip.Tip="Reload" Click="OnReload" />
+            <StackPanel Grid.Column="3" Margin="8,0" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Address}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Grid.Column="4" Content="Open in browser" Command="{Binding OpenExternallyCommand}" />
+            <Button Grid.Column="5" Content="Close" Classes="accent" Command="{Binding CloseCommand}" />
+        </Grid>
+        <!-- The WebView is added here while the panel is open -->
+        <Border x:Name="Slot" Background="{DynamicResource SurfaceDeepBrush}" CornerRadius="8" ClipToBounds="True" />
+    </DockPanel>
+</UserControl>

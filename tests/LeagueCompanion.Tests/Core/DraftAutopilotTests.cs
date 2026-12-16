@@ -60,6 +60,20 @@ public class DraftAutopilotTests
     }
 
     [Fact]
+    public void Ban_UsesTheRolesBan_WhenTheRolePlanHasOnlyABan()
+    {
+        // A plan saved under a lane with just a ban and no general plan: the editor always edits a lane.
+        var plan = new DraftPlan
+        {
+            Enabled = true,
+            Roles = new Dictionary<string, RolePlan> { ["Top"] = new() { BanChampionId = Yasuo } },
+        };
+        var action = new MyAction(1, ActionKind.Ban, 0, IsInProgress: true);
+
+        Assert.Equal(Yasuo, DraftAutopilot.Choose(plan, StateAs(Position.Top), action, All, All));
+    }
+
+    [Fact]
     public void Ban_UsesPlannedBan_WhenBannable()
     {
         var action = new MyAction(1, ActionKind.Ban, 0, IsInProgress: true);

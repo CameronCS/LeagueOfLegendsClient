@@ -66,6 +66,10 @@ public sealed class LobbyService : IDisposable
     public Task<LcuResult> CreateCustomAsync(CustomGameSettings settings) =>
         LogResult(_api.CreateCustomLobbyAsync(settings), $"create a custom game on {settings.GameMode}/{settings.MapId}");
 
+    /// <summary>Joins a friend's open party (the same call the client's Join button makes).</summary>
+    public Task<LcuResult> JoinPartyAsync(string partyId) =>
+        LogResult(_api.JoinCustomGameAsync(partyId, null), "join a friend's party");
+
     public Task<LcuResult> JoinCustomAsync(string partyId, string? password) =>
         LogResult(_api.JoinCustomGameAsync(partyId, password), "join a custom game");
 

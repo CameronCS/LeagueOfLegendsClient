@@ -1,4 +1,4 @@
-using LeagueCompanion.App.Audio;
+﻿using LeagueCompanion.App.Audio;
 using LeagueCompanion.App.Services;
 using LeagueCompanion.App.Theming;
 using LeagueCompanion.App.ViewModels;
@@ -118,11 +118,14 @@ internal static class AppHost
             sp.GetRequiredService<ILogger<LaunchService>>()));
 
         // App
+        services.AddSingleton<UpdateService>();
         services.AddSingleton<SoundService>();
         services.AddSingleton<ThemeService>();
         services.AddSingleton<ThemesViewModel>();
         services.AddSingleton<AssetImageCache>();
         services.AddSingleton<IconFactory>();
+        services.AddSingleton<BrowserViewModel>();
+        services.AddSingleton<ExternalProfileLinks>();
         services.AddSingleton<ChampSelectViewModel>();
         services.AddSingleton<DraftPlanViewModel>();
         services.AddSingleton<CollectionViewModel>();

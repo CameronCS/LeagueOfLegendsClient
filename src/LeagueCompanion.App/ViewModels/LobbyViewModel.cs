@@ -33,8 +33,13 @@ public sealed record PartyMemberRow(
     string Name, string Detail, string PositionsText, bool IsLeader, bool IsReady, bool IsLocal,
     RemoteImage? Icon = null, Geometry? FirstRoleIcon = null, Geometry? SecondRoleIcon = null,
     PartyMember? Bot = null, IReadOnlyList<BotLaneChoice>? LaneChoices = null,
-    IReadOnlyList<BotDifficultyChoice>? DifficultyChoices = null, string Puuid = "", PartyMember? Manageable = null)
+    IReadOnlyList<BotDifficultyChoice>? DifficultyChoices = null, string Puuid = "", PartyMember? Manageable = null,
+    string? RiotId = null)
 {
+    public bool CanOpenExternal => RiotId?.Contains('#') == true;
+
+    public bool CanAddFriend => CanOpenExternal && !IsLocal;
+
     /// <summary>I'm the party owner and this is another player: they can be promoted or removed.</summary>
     public bool CanManage => Manageable is not null;
 
@@ -70,6 +75,7 @@ public sealed partial class LobbyViewModel : ScreenViewModel
     private readonly HomeViewModel _play;
     private readonly AssetImageCache _images;
     private readonly ProfileViewModel _profile;
+    private readonly ExternalProfileLinks _links;
     private bool _loadedBots;
 
     private static readonly Position[] BotLanes = [Position.Top, Position.Jungle, Position.Middle, Position.Bottom, Position.Utility];
@@ -80,8 +86,10 @@ public sealed partial class LobbyViewModel : ScreenViewModel
 
     public LobbyViewModel(
         LobbyService lobby, MatchmakingService matchmaking, GameModesService modes, GameDataService gameData, HomeViewModel play,
-        AssetImageCache images, DraftPlanViewModel plan, ChatViewModel chat, ProfileViewModel profile)
+        AssetImageCache images, DraftPlanViewModel plan, ChatViewModel chat, ProfileViewModel profile,
+        ExternalProfileLinks links)
     {
+        _links = links;
         _profile = profile;
         Chat = chat;
         _images = images;
@@ -244,6 +252,16 @@ public sealed partial class LobbyViewModel : ScreenViewModel
     [RelayCommand]
     private Task ViewProfileAsync(PartyMemberRow? member) =>
         member is { CanViewProfile: true } ? _profile.OpenAsync(member.Puuid) : Task.CompletedTask;
+
+    [RelayCommand]
+    private Task AddFriendAsync(PartyMemberRow? member) =>
+        RunActionAsync(() => _links.AddFriendAsync(member?.RiotId), "Couldn't send the friend request");
+
+    [RelayCommand]
+    private Task OpenBlitzAsync(PartyMemberRow? member) => _links.OpenAsync(member?.RiotId, ProfileSite.Blitz);
+
+    [RelayCommand]
+    private Task OpenOpGgAsync(PartyMemberRow? member) => _links.OpenAsync(member?.RiotId, ProfileSite.OpGg);
 
     [RelayCommand]
     private Task PromoteAsync(PartyMemberRow? row) => row?.Manageable is { } member
@@ -449,6 +467,7 @@ public sealed partial class LobbyViewModel : ScreenViewModel
                 ? BotDifficulties.Select(d => new BotDifficultyChoice(member, d.Value, d.Name,
                     d.Value == member.BotDifficulty || BotDifficultyName(member.BotDifficulty) == $"{d.Name} bot")).ToList()
                 : null,
+            RiotId: member.IsBot ? null : member.RiotId,
             Puuid: member.IsBot ? "" : member.Puuid,
             Manageable: !member.IsBot && !member.IsLocal && _lobby.Lobby?.LocalMember is { IsLeader: true } ? member : null);
     }

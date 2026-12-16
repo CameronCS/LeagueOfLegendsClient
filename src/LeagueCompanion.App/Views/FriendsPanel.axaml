@@ -79,6 +79,11 @@
                             IsVisible="{Binding CanInvite}"
                             Command="{Binding $parent[UserControl].((vm:FriendsViewModel)DataContext).InviteCommand}"
                             CommandParameter="{Binding}" />
+                    <Button Grid.Column="2" Classes="invite" Content="JOIN" VerticalAlignment="Center"
+                            IsVisible="{Binding CanJoin}"
+                            ToolTip.Tip="Join their open party"
+                            Command="{Binding $parent[UserControl].((vm:FriendsViewModel)DataContext).JoinCommand}"
+                            CommandParameter="{Binding}" />
                     <TextBlock Grid.Column="2" Text="Invited" FontSize="11" Classes="faint" VerticalAlignment="Center"
                                IsVisible="{Binding IsInvited}" />
                 </Grid>
@@ -91,12 +96,47 @@
             <TextBlock Text="SOCIAL" Classes="eyebrow" />
             <TextBlock Text="Friends" Classes="title" />
         </StackPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <TextBox Text="{Binding AddFriendText}" Watermark="Add friend: Name#TAG" CornerRadius="99" Padding="14,8">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding AddFriendCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="1" Content="Add" Classes="accent" Command="{Binding AddFriendCommand}" />
+            </Grid>
+            <TextBlock Text="{Binding AddFriendResult}" FontSize="11" TextWrapping="Wrap"
+                       Classes="muted" Classes.error="{Binding AddFriendFailed}"
+                       IsVisible="{Binding AddFriendResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding ErrorMessage}" Classes="error"
                    FontSize="12" Margin="0,8,0,0"
                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
         <ScrollViewer>
             <StackPanel Spacing="4" Margin="-8,0,0,0">
+                <StackPanel IsVisible="{Binding HasRequests}" Spacing="4" Margin="0,0,0,10">
+                    <TextBlock Text="{Binding RequestsHeader}" Classes="label" Margin="8,0,0,2" />
+                    <ItemsControl ItemsSource="{Binding Requests}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FriendRequestRow">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="8,4,0,4">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Detail}" FontSize="11" Classes="muted" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Classes="invite" Content="ACCEPT" IsVisible="{Binding Incoming}"
+                                            Command="{Binding $parent[UserControl].((vm:FriendsViewModel)DataContext).AcceptRequestCommand}"
+                                            CommandParameter="{Binding}" />
+                                    <Button Grid.Column="2" Content="✕" Padding="8,3" FontSize="11"
+                                            ToolTip.Tip="Decline / cancel"
+                                            Command="{Binding $parent[UserControl].((vm:FriendsViewModel)DataContext).RemoveRequestCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
                 <TextBlock Text="{Binding OnlineHeader}" Classes="label" Margin="8,0,0,4" />
                 <ItemsControl ItemsSource="{Binding OnlineFriends}" ItemTemplate="{StaticResource FriendTemplate}" />
 

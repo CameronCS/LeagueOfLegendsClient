@@ -113,9 +113,9 @@ public sealed class DraftAutopilot : IDisposable
 
         var plan = _settings.Current.DraftPlan;
         var state = _champSelect.State;
-        var on = plan.Enabled && state is not null && RunsIn(state);
-        _logger.LogInformation("Autopilot {State} for this champ select ({Queue}{Custom}): ban {Ban}, picks [{Picks}]",
-            on ? "on" : "off", state?.Queue.Name ?? "unknown queue", state?.IsCustomGame == true ? ", custom" : "",
+        var on = state is not null && RunsIn(state);
+        _logger.LogInformation("Autopilot {State} / auto ban {Ban2} for this champ select ({Queue}{Custom}): ban {Ban}, picks [{Picks}]",
+            on && plan.Enabled ? "on" : "off", on && plan.AutoBan ? "on" : "off", state?.Queue.Name ?? "unknown queue", state?.IsCustomGame == true ? ", custom" : "",
             plan.BanChampionId, string.Join(", ", plan.PickChampionIds));
 
         Changed?.Invoke();
@@ -124,7 +124,11 @@ public sealed class DraftAutopilot : IDisposable
     private void OnChanged()
     {
         var plan = _settings.Current.DraftPlan;
-        if (!plan.Enabled || _champSelect.State is not { MyAction: { } action } state)
+        if (_champSelect.State is not { MyAction: { } action } state)
+            return;
+
+        // Bans and picks are separate switches: auto ban handles bans, autopilot handles picks.
+        if (action.Kind == ActionKind.Ban ? !plan.AutoBan : !plan.Enabled)
             return;
 
         var championId = Choose(plan, state, action, _champSelect.PickableChampionIds, _champSelect.BannableChampionIds);

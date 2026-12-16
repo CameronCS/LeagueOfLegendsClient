@@ -114,6 +114,7 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         var plan = settings.Current.DraftPlan;
         _loading = true;
         IsEnabled = plan.Enabled;
+        AutoBan = plan.AutoBan;
         _loading = false;
         _generalBan = plan.BanChampionId;
         _generalPicks = plan.PickChampionIds;
@@ -165,10 +166,21 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         ? $"Used when you're assigned {Positions.DisplayName(role)}."
         : "";
 
-    /// <summary>Autopilot on: ban and lock automatically in champ select.</summary>
+    /// <summary>Autopilot on: declare and lock in picks automatically in champ select.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial bool IsEnabled { get; set; }
+
+    /// <summary>Auto ban on: ban the planned champion on your ban turn.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    public partial bool AutoBan { get; set; }
+
+    partial void OnAutoBanChanged(bool value)
+    {
+        if (!_loading)
+            Save();
+    }
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = "";
@@ -192,11 +204,15 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial bool HasPicks { get; set; }
 
-    public string StatusText => !IsEnabled
-        ? "Off: you pick and ban yourself."
-        : HasPicks
-            ? "On: bans and locks in for you, first free pick wins."
-            : "On, but add at least one pick.";
+    public string StatusText => (IsEnabled, AutoBan) switch
+    {
+        (false, false) => "Off: you pick and ban yourself.",
+        (false, true) => "Auto ban on: bans for you, you pick yourself.",
+        (true, false) => "Autopilot on: locks in your first free pick, you ban yourself.",
+        _ => HasPicks
+            ? "Autopilot and auto ban on: bans and locks in for you, first free pick wins."
+            : "On, but add a ban or a pick.",
+    };
 
     internal void SelectRole(PlanRoleOption option)
     {
@@ -292,7 +308,7 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         if (fixedIds)
             Save();
 
-        HasPicks = _generalPicks.Any(id => id > 0) || _rolePlans.Values.Any(r => r.PickChampionIds.Any(id => id > 0));
+        HasPicks = HasAnyPlan();
         Filter();
     }
 
@@ -311,6 +327,11 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
         PickChoices = ShowAllChampions ? matches : matches.Where(t => t.Info.IsAvailable).ToList();
     }
 
+    // A ban alone is a plan too: the autopilot bans even when no pick is set.
+    private bool HasAnyPlan() =>
+        _generalBan > 0 || _generalPicks.Any(id => id > 0)
+        || _rolePlans.Values.Any(r => r.BanChampionId > 0 || r.PickChampionIds.Any(id => id > 0));
+
     private void Save()
     {
         // The slots belong to whichever plan is showing; write them back to it first.
@@ -328,10 +349,11 @@ public sealed partial class DraftPlanViewModel : ViewModelBase
             _generalPicks = picks;
         }
 
-        HasPicks = _generalPicks.Any(id => id > 0) || _rolePlans.Values.Any(r => r.PickChampionIds.Any(id => id > 0));
+        HasPicks = HasAnyPlan();
         var plan = new DraftPlan
         {
             Enabled = IsEnabled,
+            AutoBan = AutoBan,
             BanChampionId = _generalBan,
             PickChampionIds = _generalPicks,
             Roles = new Dictionary<string, RolePlan>(_rolePlans),

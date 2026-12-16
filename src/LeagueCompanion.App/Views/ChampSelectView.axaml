@@ -289,12 +289,18 @@
 
         <!-- Champion grid -->
         <Style Selector="Button.tile">
+            <Setter Property="Transitions" Value="{x:Null}" />
+            <Setter Property="RenderTransform" Value="none" />
             <Setter Property="Padding" Value="4" />
             <Setter Property="Margin" Value="2" />
             <Setter Property="Width" Value="84" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}" />
+        </Style>
+        <!-- No fades or glows on grid tiles: with ~170 of them, any change (hover, ban, a refresh) would make them flash -->
+        <Style Selector="Button.tile /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Transitions" Value="{x:Null}" />
         </Style>
         <Style Selector="Button.tile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="#10FFFFFF" />
@@ -309,7 +315,6 @@
         </Style>
         <Style Selector="Button.tile.hovered Border.portrait">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="BoxShadow" Value="{DynamicResource AccentGlow_0_22_0_50}" />
         </Style>
         <Style Selector="Button.tile.hovered TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
@@ -479,6 +484,19 @@
         <DataTemplate x:Key="AllySlotTemplate" x:DataType="vm:TeamSlotRow">
             <Panel Margin="0,0,0,8">
                 <Border Classes="slot" Classes.local="{Binding IsLocal}" Classes.picking="{Binding IsPicking}">
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Add friend" IsVisible="{Binding CanAddFriend}"
+                                  Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).AddFriendCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in Blitz" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).OpenBlitzCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in OP.GG" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).OpenOpGgCommand}"
+                                  CommandParameter="{Binding}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
                     <Panel>
                         <Image Classes="slotArt" Source="{Binding Champion.Icon, FallbackValue={x:Null}}"
                                Opacity="{Binding ChampionOpacity}" HorizontalAlignment="Left" />
@@ -516,6 +534,19 @@
         <DataTemplate x:Key="EnemySlotTemplate" x:DataType="vm:TeamSlotRow">
             <Panel Margin="0,0,0,8">
                 <Border Classes="slot" Classes.picking="{Binding IsPicking}">
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Add friend" IsVisible="{Binding CanAddFriend}"
+                                  Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).AddFriendCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in Blitz" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).OpenBlitzCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in OP.GG" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:ChampSelectViewModel)DataContext).OpenOpGgCommand}"
+                                  CommandParameter="{Binding}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
                     <Panel>
                         <Image Classes="slotArt" Source="{Binding Champion.Icon, FallbackValue={x:Null}}"
                                Opacity="{Binding ChampionOpacity}" HorizontalAlignment="Right" />

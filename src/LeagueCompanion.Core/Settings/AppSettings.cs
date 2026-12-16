@@ -1,4 +1,4 @@
-using System.Text.Json.Serialization;
+﻿using System.Text.Json.Serialization;
 using LeagueCompanion.Lcu;
 
 namespace LeagueCompanion.Core.Settings;
@@ -17,6 +17,9 @@ public sealed record AppSettings
 
     /// <summary>Start League (through the Riot Client and its sign-in) when this app opens.</summary>
     public bool LaunchLeagueOnStart { get; init; } = true;
+
+    /// <summary>Check for new versions and download them in the background.</summary>
+    public bool AutoUpdate { get; init; } = true;
 
     /// <summary>What to ban and pick automatically in champ select.</summary>
     public DraftPlan DraftPlan { get; init; } = new();
@@ -57,7 +60,11 @@ public enum SoundLevel
 /// </summary>
 public sealed record DraftPlan
 {
+    /// <summary>Autopilot: declare and lock in your picks.</summary>
     public bool Enabled { get; init; }
+
+    /// <summary>Auto ban: ban the planned champion on your ban turn. Independent of <see cref="Enabled"/>.</summary>
+    public bool AutoBan { get; init; } = true;
 
     /// <summary>Champion to ban, or 0 for none.</summary>
     public int BanChampionId { get; init; }
@@ -73,18 +80,22 @@ public sealed record DraftPlan
     public IReadOnlyDictionary<string, RolePlan> Roles { get; init; } = new Dictionary<string, RolePlan>();
 
     /// <summary>
-    /// The plan to follow when assigned <paramref name="position"/>: that role's own picks if it has any, otherwise
-    /// the general plan. A role with no ban of its own keeps the general ban.
+    /// The plan to follow when assigned <paramref name="position"/>: that role's own ban and picks, each falling back
+    /// to the general plan when the role has none. A role with only a ban (no picks) still bans.
     /// </summary>
     public DraftPlan ForRole(string? position)
     {
-        if (position is null || !Roles.TryGetValue(position, out var role) || !role.PickChampionIds.Any(id => id > 0))
+        if (position is null || !Roles.TryGetValue(position, out var role))
+            return this;
+
+        var hasPicks = role.PickChampionIds.Any(id => id > 0);
+        if (!hasPicks && role.BanChampionId <= 0)
             return this;
 
         return this with
         {
             BanChampionId = role.BanChampionId > 0 ? role.BanChampionId : BanChampionId,
-            PickChampionIds = role.PickChampionIds,
+            PickChampionIds = hasPicks ? role.PickChampionIds : PickChampionIds,
         };
     }
 }

@@ -21,6 +21,15 @@ public interface IEndOfGameApi
     /// </summary>
     Task<LcuResult> HonorAsync(long gameId, string puuid, long summonerId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Reports a player from the post-game screen. <paramref name="categories"/> are the client's names
+    /// (NEGATIVE_ATTITUDE, VERBAL_ABUSE, LEAVING_AFK, ASSISTING_ENEMY_TEAM, HATE_SPEECH, THIRD_PARTY_TOOLS,
+    /// INAPPROPRIATE_NAME). The path and body come from community docs, so the client's answer is logged.
+    /// </summary>
+    Task<LcuResult> ReportAsync(
+        long gameId, string puuid, long summonerId, IReadOnlyList<string> categories, string comment,
+        CancellationToken ct = default);
+
     /// <summary>Back to a lobby with the same party.</summary>
     Task<LcuResult> PlayAgainAsync(CancellationToken ct = default);
 
@@ -72,6 +81,12 @@ public sealed class EndOfGameApi : IEndOfGameApi
     public Task<LcuResult> HonorAsync(long gameId, string puuid, long summonerId, CancellationToken ct = default) =>
         _client.SendAsync(HttpMethod.Post, "/lol-honor-v2/v1/honor-player",
             new { gameId, puuid, summonerId, honorType = "HEART" }, ct);
+
+    public Task<LcuResult> ReportAsync(
+        long gameId, string puuid, long summonerId, IReadOnlyList<string> categories, string comment,
+        CancellationToken ct = default) =>
+        _client.SendAsync(HttpMethod.Post, "/lol-player-report-sender/v1/end-of-game-reports",
+            new { gameId, offenderPuuid = puuid, offenderSummonerId = summonerId, categories, comment }, ct);
 
     public Task<LcuResult> PlayAgainAsync(CancellationToken ct = default) =>
         _client.SendAsync(HttpMethod.Post, "/lol-lobby/v2/play-again", ct: ct);

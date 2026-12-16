@@ -39,6 +39,7 @@ public sealed partial class ThemesViewModel : ViewModelBase
 
         _loading = true;
         AnimatedBackground = settings.Current.AnimatedBackground;
+        AutoUpdate = settings.Current.AutoUpdate;
         SelectedSoundLevel = SoundLevels.First(o => o.Level == settings.Current.Sounds);
         SoundVolume = Math.Round(settings.Current.SoundVolume * 100);
         UiScalePercent = ClampScale(settings.Current.UiScale <= 0 ? 100 : Math.Round(settings.Current.UiScale * 100));
@@ -99,6 +100,10 @@ public sealed partial class ThemesViewModel : ViewModelBase
     [ObservableProperty]
     public partial bool AnimatedBackground { get; set; }
 
+    /// <summary>Check for new versions and download them in the background.</summary>
+    [ObservableProperty]
+    public partial bool AutoUpdate { get; set; }
+
     [ObservableProperty]
     public partial SoundLevelOption? SelectedSoundLevel { get; set; }
 
@@ -141,6 +146,12 @@ public sealed partial class ThemesViewModel : ViewModelBase
     {
         if (!_loading && value != _settings.Current.AnimatedBackground)
             _settings.Update(s => s with { AnimatedBackground = value });
+    }
+
+    partial void OnAutoUpdateChanged(bool value)
+    {
+        if (!_loading && value != _settings.Current.AutoUpdate)
+            _settings.Update(s => s with { AutoUpdate = value });
     }
 
     partial void OnSelectedSoundLevelChanged(SoundLevelOption? value)

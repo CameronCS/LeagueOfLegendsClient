@@ -59,8 +59,13 @@ public partial class MainWindowViewModel : ViewModelBase
         AssetImageCache images,
         CollectionViewModel collection,
         ThemesViewModel themes,
-        LootViewModel loot)
+        LootViewModel loot,
+        BrowserViewModel browser,
+        UpdateService updates)
     {
+        _updates = updates;
+        _updates.Changed += () => Dispatcher.UIThread.Post(SyncUpdate);
+        Browser = browser;
         Collection = collection;
         Loot = loot;
         Themes = themes;
@@ -284,7 +289,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private void DismissToast(ChatToast toast) => Toasts.Remove(toast);
 
     /// <summary>True when no overlay (profile, collection, runes, themes) is open: you're looking at the game screen.</summary>
-    public bool IsPlayActive => !Profile.IsOpen && !Collection.IsOpen && !RuneEditor.IsOpen && !Themes.IsOpen && !Loot.IsOpen;
+    public bool IsPlayActive => !Profile.IsOpen && !Collection.IsOpen && !RuneEditor.IsOpen && !Themes.IsOpen && !Loot.IsOpen && !Browser.IsOpen;
 
     /// <summary>The friends and chat drawer on the right.</summary>
     [ObservableProperty]
@@ -341,6 +346,8 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>A player's profile, drawn over <see cref="CurrentScreen"/> while open.</summary>
     public ProfileViewModel Profile { get; }
 
+    public BrowserViewModel Browser { get; }
+
     /// <summary>Rune pages, drawn over <see cref="CurrentScreen"/> while open.</summary>
     public RuneEditorViewModel RuneEditor { get; }
 
@@ -375,6 +382,24 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>The Themes screen, drawn over <see cref="CurrentScreen"/> while open.</summary>
     public ThemesViewModel Themes { get; }
+
+    private readonly UpdateService _updates;
+
+    /// <summary>A newer version is downloaded and waiting for a restart.</summary>
+    [ObservableProperty]
+    public partial bool UpdateReady { get; set; }
+
+    [ObservableProperty]
+    public partial string UpdateTip { get; set; } = "";
+
+    private void SyncUpdate()
+    {
+        UpdateReady = _updates.ReadyVersion is not null;
+        UpdateTip = _updates.ReadyVersion is { } v ? $"Version {v} is ready: restart to update" : "";
+    }
+
+    [RelayCommand]
+    private void ApplyUpdate() => _updates.ApplyAndRestart();
 
     [ObservableProperty]
     public partial bool AutoAcceptReadyCheck { get; set; }

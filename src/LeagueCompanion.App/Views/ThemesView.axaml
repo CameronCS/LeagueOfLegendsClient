@@ -282,6 +282,9 @@
                         <TextBlock Text="MOTION" Classes="eyebrow" />
                         <ToggleButton Classes="chip" Content="Animated background" IsChecked="{Binding AnimatedBackground}"
                                       ToolTip.Tip="Off shows a still frame. It already pauses by itself while the window is in the background." />
+                        <TextBlock Text="UPDATES" Classes="eyebrow" Margin="0,6,0,0" />
+                        <ToggleButton Classes="chip" Content="Auto update" IsChecked="{Binding AutoUpdate}"
+                                      ToolTip.Tip="Download new versions in the background. You choose when to restart." />
                     </StackPanel>
                 </Border>
 

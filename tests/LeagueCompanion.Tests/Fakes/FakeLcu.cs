@@ -214,6 +214,24 @@ internal sealed class FakeSocialApi : ISocialApi
 
     public List<(long SummonerId, string Puuid)> Invites { get; } = [];
 
+    public List<string> FriendRequests { get; } = [];
+
+    public event Action? FriendRequestsChanged;
+
+    public void PushFriendRequests() => FriendRequestsChanged?.Invoke();
+
+    public Task<LcuResult<List<FriendRequest>>> GetFriendRequestsAsync(CancellationToken ct = default) =>
+        Task.FromResult(LcuResult<List<FriendRequest>>.Success([]));
+
+    public Task<LcuResult> RemoveFriendRequestAsync(string requestId, CancellationToken ct = default) =>
+        Task.FromResult(LcuResult.Success());
+
+    public Task<LcuResult> SendFriendRequestAsync(string gameName, string tagLine, CancellationToken ct = default)
+    {
+        FriendRequests.Add($"{gameName}#{tagLine}");
+        return Task.FromResult(LcuResult.Success());
+    }
+
     public event Action<string, Friend?>? FriendChanged;
 
     public Task<LcuResult<List<Friend>>> GetFriendsAsync(CancellationToken ct = default) =>

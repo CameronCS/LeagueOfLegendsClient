@@ -36,8 +36,12 @@ public sealed record SwapOption(LaneSwap Swap)
 /// <param name="Swaps">Allies only: the swaps (lane, pick order, champion) the client offers with this player.</param>
 public sealed record TeamSlotRow(
     string Name, string PositionText, ChampionTile? Champion, bool IsLocked, bool IsPicking, bool IsLocal,
-    IReadOnlyList<SwapOption>? Swaps = null, Geometry? PositionIcon = null)
+    IReadOnlyList<SwapOption>? Swaps = null, Geometry? PositionIcon = null, string? RiotId = null)
 {
+    public bool CanOpenExternal => RiotId?.Contains('#') == true;
+
+    public bool CanAddFriend => CanOpenExternal && !IsLocal;
+
     public bool HasPosition => PositionText.Length > 0;
 
     public bool HasSwaps => Swaps is { Count: > 0 };
@@ -46,7 +50,7 @@ public sealed record TeamSlotRow(
     public bool Equals(TeamSlotRow? other) =>
         other is not null && Name == other.Name && PositionText == other.PositionText
         && Equals(Champion, other.Champion) && IsLocked == other.IsLocked && IsPicking == other.IsPicking
-        && IsLocal == other.IsLocal && ReferenceEquals(PositionIcon, other.PositionIcon)
+        && IsLocal == other.IsLocal && RiotId == other.RiotId && ReferenceEquals(PositionIcon, other.PositionIcon)
         && (Swaps ?? []).SequenceEqual(other.Swaps ?? []);
 
     public override int GetHashCode() => HashCode.Combine(Name, PositionText, Champion, IsLocked, IsPicking, IsLocal, Swaps?.Count);
@@ -136,6 +140,7 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
     private readonly TimeProvider _time;
     private readonly IconFactory _icons;
     private readonly SummonerService _summoner;
+    private readonly ExternalProfileLinks _links;
     private readonly RuneEditorViewModel _runeEditor;
     private readonly ChampionPositionsService _positions;
     private readonly Dictionary<int, AssetIcon?> _keystoneIcons = [];
@@ -164,8 +169,10 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         RuneEditorViewModel runeEditor,
         DraftPlanViewModel plan,
         ChampionPositionsService positions,
-        ChatViewModel chat)
+        ChatViewModel chat,
+        ExternalProfileLinks links)
     {
+        _links = links;
         Chat = chat;
         _positions = positions;
         _positions.Changed += () => Dispatcher.UIThread.Post(() =>
@@ -228,6 +235,16 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
 
     [ObservableProperty]
     public partial bool IsChatOpen { get; set; } = true;
+
+    [RelayCommand]
+    private Task AddFriendAsync(TeamSlotRow? row) =>
+        RunActionAsync(() => _links.AddFriendAsync(row?.RiotId), "Couldn't send the friend request");
+
+    [RelayCommand]
+    private Task OpenBlitzAsync(TeamSlotRow? row) => _links.OpenAsync(row?.RiotId, ProfileSite.Blitz);
+
+    [RelayCommand]
+    private Task OpenOpGgAsync(TeamSlotRow? row) => _links.OpenAsync(row?.RiotId, ProfileSite.OpGg);
 
     [RelayCommand]
     private void ToggleChat() => IsChatOpen = !IsChatOpen;
@@ -798,7 +815,9 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
             tile.IsBanned = banned.Contains(tile.Id);
         }
 
-        FilteredChampions = candidates.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        // Same champions in the same order (the usual case: a hover or timer update): keep the list, so the
+        // grid doesn't tear down and rebuild every tile.
+        FilteredChampions = Ui.Reuse(FilteredChampions, candidates.OrderBy(t => t.Name, StringComparer.OrdinalIgnoreCase).ToList());
         CanLockIn = action is { IsInProgress: true, ChampionId: > 0 } && !IsBusy
             && (allowed.Count == 0 || allowed.Contains(action.ChampionId));
     }
@@ -834,5 +853,6 @@ public sealed partial class ChampSelectViewModel : ScreenViewModel
         Champion: TileFor(slot.ChampionId),
         IsLocked: slot.IsLocked,
         IsPicking: slot.IsPicking,
-        IsLocal: slot.IsLocal);
+        IsLocal: slot.IsLocal,
+        RiotId: slot.Name);
 }

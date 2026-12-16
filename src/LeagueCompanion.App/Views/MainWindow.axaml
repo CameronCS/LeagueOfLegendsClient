@@ -351,6 +351,13 @@
 
                     <!-- Tools at the bottom -->
                     <StackPanel DockPanel.Dock="Bottom" Spacing="2">
+                        <Button Classes="rail" Command="{Binding ApplyUpdateCommand}" IsVisible="{Binding UpdateReady}"
+                                ToolTip.Tip="{Binding UpdateTip}">
+                            <StackPanel Spacing="5">
+                                <Path Data="M8,14 V3 M3.5,7.5 L8,3 L12.5,7.5" />
+                                <TextBlock Text="UPDATE" />
+                            </StackPanel>
+                        </Button>
                         <ToggleButton Classes="rail" IsChecked="{Binding AutoAcceptReadyCheck}"
                                       ToolTip.Tip="Auto-accept: accept ready checks automatically when a match is found">
                             <StackPanel Spacing="5">
@@ -573,6 +580,13 @@
                 <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Collection.IsOpen}" fx:Reveal.OnShow="True">
                     <Border Margin="24" Padding="24" Classes="overlay" MaxWidth="1200">
                         <views:CollectionView DataContext="{Binding Collection}" />
+                    </Border>
+                </Border>
+
+                <!-- Built-in browser (blitz.gg, op.gg), under the ready check -->
+                <Border Background="{DynamicResource ScrimBrush}" IsVisible="{Binding Browser.IsOpen}" fx:Reveal.OnShow="True">
+                    <Border Margin="24" Padding="20" Classes="overlay" MaxWidth="1400">
+                        <views:BrowserView DataContext="{Binding Browser}" />
                     </Border>
                 </Border>
 

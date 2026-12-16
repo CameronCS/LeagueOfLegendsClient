@@ -81,6 +81,28 @@
                 </StackPanel>
             </Button>
         </DataTemplate>
+        <DataTemplate x:Key="ReportRowTemplate" x:DataType="vm:ReportRow">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10" Margin="0,0,0,6">
+                <Border Width="32" Height="32" CornerRadius="16" ClipToBounds="True">
+                    <Image Source="{Binding Champion.Icon, FallbackValue={x:Null}}" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="{Binding RiotId}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <ComboBox Grid.Column="2" Width="220" PlaceholderText="Reason" ItemsSource="{Binding Reasons}"
+                          SelectedItem="{Binding SelectedReason}" IsVisible="{Binding !IsReported}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReportReason">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="3" Content="Report" Classes="ghost" IsEnabled="{Binding CanReport}"
+                        IsVisible="{Binding !IsReported}"
+                        Command="{Binding $parent[UserControl].((vm:PostGameViewModel)DataContext).ReportCommand}"
+                        CommandParameter="{Binding}" />
+                <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="Reported ✓" Foreground="{DynamicResource AccentBrush}"
+                           VerticalAlignment="Center" HorizontalAlignment="Right" IsVisible="{Binding IsReported}" />
+            </Grid>
+        </DataTemplate>
         <ItemsPanelTemplate x:Key="HonorWrapPanel">
             <WrapPanel />
         </ItemsPanelTemplate>
@@ -154,6 +176,8 @@
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <Button Content="Play again" Classes="accent hero" MinWidth="170" Command="{Binding PlayAgainCommand}" />
+                    <Button Content="Report" Classes="ghost" Command="{Binding ToggleReportCommand}" Height="52"
+                            Padding="18,0" VerticalContentAlignment="Center" ToolTip.Tip="Report a player from this game" />
                     <Button Content="Leave" Command="{Binding LeaveCommand}" Height="52" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="22,0"
                             VerticalContentAlignment="Center" />
                 </StackPanel>
@@ -183,6 +207,24 @@
                 <TextBlock Text="ENEMY TEAM" Classes="label" IsVisible="{Binding HasHonorOpponents}" />
                 <ItemsControl ItemsSource="{Binding HonorOpponents}" ItemsPanel="{StaticResource HonorWrapPanel}"
                               ItemTemplate="{StaticResource HonorCandidateTemplate}" IsVisible="{Binding HasHonorOpponents}" />
+            </StackPanel>
+        </Border>
+        <!-- Report: pick a reason for anyone in the game -->
+        <Border DockPanel.Dock="Top" Classes="card" Padding="18,14" Margin="0,0,0,16" IsVisible="{Binding IsReportOpen}"
+                BorderBrush="{DynamicResource Crimson35}">
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel>
+                        <TextBlock Text="REPORT" Classes="eyebrow" />
+                        <TextBlock Text="Report a player" Classes="title" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Close" Classes="ghost" Command="{Binding ToggleReportCommand}"
+                            VerticalAlignment="Center" />
+                </Grid>
+                <TextBlock Text="YOUR TEAM" Classes="label" />
+                <ItemsControl ItemsSource="{Binding ReportAllies}" ItemTemplate="{StaticResource ReportRowTemplate}" />
+                <TextBlock Text="ENEMY TEAM" Classes="label" Margin="0,6,0,0" />
+                <ItemsControl ItemsSource="{Binding ReportEnemies}" ItemTemplate="{StaticResource ReportRowTemplate}" />
             </StackPanel>
         </Border>
         <TextBlock DockPanel.Dock="Top" Text="{Binding HonorDoneText}" Foreground="{DynamicResource AccentBrush}"

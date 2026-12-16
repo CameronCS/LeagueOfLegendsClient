@@ -152,9 +152,12 @@
                     <TextBlock Text="DRAFT PLAN" Classes="label" />
                     <TextBlock Text="{Binding StatusText}" FontSize="12" Classes="muted" TextWrapping="Wrap" />
                 </StackPanel>
-                <ToggleButton Grid.Column="1" Classes="chip" Content="Autopilot" IsChecked="{Binding IsEnabled}"
-                              VerticalAlignment="Top"
-                              ToolTip.Tip="Ban and lock in for you on your turn, so you can queue and step away." />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                    <ToggleButton Classes="chip" Content="Auto ban" IsChecked="{Binding AutoBan}"
+                                  ToolTip.Tip="Ban your planned champion on your ban turn." />
+                    <ToggleButton Classes="chip" Content="Autopilot" IsChecked="{Binding IsEnabled}"
+                                  ToolTip.Tip="Declare and lock in your picks on your turn, so you can queue and step away." />
+                </StackPanel>
             </Grid>
 
             <!-- Which lane's plan the slots below edit -->

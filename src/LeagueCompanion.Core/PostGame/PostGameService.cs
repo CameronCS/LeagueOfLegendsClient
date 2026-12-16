@@ -79,6 +79,9 @@ public sealed class PostGameService : IDisposable
     private CancellationTokenSource _work = new();
     private long _fullGameRequestedFor;
 
+    // From the end-of-game block: the full game from match history doesn't carry summoner ids, which reports need.
+    private readonly Dictionary<string, long> _summonerIds = [];
+
     public PostGameService(
         ILcuConnection connection,
         IEndOfGameApi api,
@@ -133,6 +136,9 @@ public sealed class PostGameService : IDisposable
 
     public IReadOnlyList<string> HonoredPuuids { get; private set; } = [];
 
+    /// <summary>Players I've reported this game, so each is only reported once.</summary>
+    public IReadOnlyList<string> ReportedPuuids { get; private set; } = [];
+
     /// <summary>Raised on a background thread.</summary>
     public event Action? Changed;
 
@@ -186,6 +192,39 @@ public sealed class PostGameService : IDisposable
         else
         {
             _logger.LogWarning("Couldn't honor {Champion} in game {GameId}: {Error}", player.ChampionName, gameId, result.Error);
+        }
+
+        return result;
+    }
+
+    /// <summary>Reports a player from this game for <paramref name="categories"/> (the client's names, e.g. VERBAL_ABUSE).</summary>
+    public async Task<LcuResult> ReportAsync(string puuid, IReadOnlyList<string> categories)
+    {
+        long gameId;
+        long summonerId;
+        lock (_lock)
+        {
+            gameId = Summary?.GameId ?? 0;
+            summonerId = _summonerIds.GetValueOrDefault(puuid);
+        }
+
+        if (gameId == 0 || puuid.Length == 0)
+            return new LcuError(LcuErrorKind.InvalidRequest, "This game isn't ready to report from yet.");
+        if (categories.Count == 0)
+            return new LcuError(LcuErrorKind.InvalidRequest, "Pick a reason first.");
+
+        var result = await _api.ReportAsync(gameId, puuid, summonerId, categories, "");
+        if (result.IsSuccess)
+        {
+            _logger.LogInformation("Reported {Puuid} in game {GameId} for [{Categories}]: OK", puuid, gameId, string.Join(", ", categories));
+            lock (_lock)
+                ReportedPuuids = [.. ReportedPuuids, puuid];
+            Changed?.Invoke();
+        }
+        else
+        {
+            _logger.LogWarning("Couldn't report {Puuid} in game {GameId} for [{Categories}]: {Error}",
+                puuid, gameId, string.Join(", ", categories), result.Error);
         }
 
         return result;
@@ -302,6 +341,12 @@ public sealed class PostGameService : IDisposable
         lock (_lock)
         {
             Summary = summary;
+            foreach (var player in (block.Teams ?? []).SelectMany(t => t.Players ?? []))
+            {
+                if (!string.IsNullOrEmpty(player.Puuid) && player.SummonerId > 0)
+                    _summonerIds[player.Puuid] = player.SummonerId;
+            }
+
             // Updates to the block mustn't throw away a full game that already loaded.
             if (!HasFullGame || Game?.GameId != block.GameId)
             {
@@ -415,6 +460,8 @@ public sealed class PostGameService : IDisposable
             HonorVotesLeft = 0;
             HonoredPuuid = null;
             HonoredPuuids = [];
+            ReportedPuuids = [];
+            _summonerIds.Clear();
             _fullGameRequestedFor = 0;
         }
 

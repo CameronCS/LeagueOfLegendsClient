@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using LeagueCompanion.App.Audio;
+using LeagueCompanion.App.Services;
 using LeagueCompanion.App.Theming;
 using LeagueCompanion.App.ViewModels;
 using LeagueCompanion.App.Views;
@@ -31,6 +32,7 @@ public partial class App : Application
             // Creating the sound service switches sounds on; the hooks add hover and click sounds everywhere.
             _host.Services.GetRequiredService<SoundService>();
             SoundService.HookInterfaceSounds();
+            _host.Services.GetRequiredService<UpdateService>().Start();
 
             // Resolve the view model (and with it every Core service) before starting the connection
             // loop, so no service misses the first "Connected" event.

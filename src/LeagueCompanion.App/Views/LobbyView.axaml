@@ -354,6 +354,15 @@
                         <MenuItem Header="View profile" IsEnabled="{Binding CanViewProfile}"
                                   Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).ViewProfileCommand}"
                                   CommandParameter="{Binding}" />
+                        <MenuItem Header="Add friend" IsVisible="{Binding CanAddFriend}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).AddFriendCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in Blitz" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).OpenBlitzCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in OP.GG" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).OpenOpGgCommand}"
+                                  CommandParameter="{Binding}" />
                         <MenuItem Header="Promote to party owner" IsVisible="{Binding CanManage}"
                                   Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).PromoteCommand}"
                                   CommandParameter="{Binding}" />
@@ -500,6 +509,15 @@
                     <ContextMenu>
                         <MenuItem Header="View profile" IsEnabled="{Binding CanViewProfile}"
                                   Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).ViewProfileCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Add friend" IsVisible="{Binding CanAddFriend}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).AddFriendCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in Blitz" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).OpenBlitzCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="Open in OP.GG" IsVisible="{Binding CanOpenExternal}"
+                                  Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).OpenOpGgCommand}"
                                   CommandParameter="{Binding}" />
                         <MenuItem Header="Promote to party owner" IsVisible="{Binding CanManage}"
                                   Command="{Binding $parent[UserControl].((vm:LobbyViewModel)DataContext).PromoteCommand}"

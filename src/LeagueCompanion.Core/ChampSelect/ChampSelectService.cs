@@ -37,6 +37,9 @@ public sealed class ChampSelectService : IDisposable
     // shrink to a single champion mid-planning (seen live, 2026-11-09), which emptied the ban grid.
     private readonly HashSet<int> _bannableSeen = [];
 
+    // The last "what swaps are offered" line logged, so it's only written when it changes.
+    private string _lastOffered = "";
+
     public ChampSelectService(ILcuConnection connection, IChampSelectApi api, ILogger<ChampSelectService> logger)
     {
         _connection = connection;
@@ -196,6 +199,18 @@ public sealed class ChampSelectService : IDisposable
             else if (interesting is null or { Count: 0 } && before is { Count: > 0 })
                 _logger.LogInformation("Swap requests cleared");
             Status = FeatureStatus.Available;
+
+            // What the client offers, per kind and state, so "no swap buttons" can be read straight off the log.
+            var offered = State?.LaneSwaps is { Count: > 0 } all
+                ? string.Join(", ", all.GroupBy(s => (s.Kind, s.State)).OrderBy(g => g.Key.Kind).ThenBy(g => g.Key.State)
+                    .Select(g => $"{g.Key.Kind} {g.Key.State} x{g.Count()}"))
+                : "";
+            if (offered != _lastOffered)
+            {
+                _lastOffered = offered;
+                if (offered.Length > 0)
+                    _logger.LogInformation("Swaps offered in {Phase}: {Offered}", State?.RawPhase, offered);
+            }
 
             if (State is null)
             {

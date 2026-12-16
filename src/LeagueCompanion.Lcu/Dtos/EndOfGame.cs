@@ -55,6 +55,9 @@ public sealed record EogPlayer
 {
     public string? Puuid { get; init; }
 
+    /// <summary>Needed to report a player; 0 if the client doesn't send it.</summary>
+    public long SummonerId { get; init; }
+
     public string? RiotIdGameName { get; init; }
 
     public string? RiotIdTagLine { get; init; }

@@ -53,6 +53,16 @@ internal sealed class FakeEndOfGameApi : IEndOfGameApi
         return Task.FromResult(LcuResult.Success());
     }
 
+    public List<(long GameId, string Puuid, IReadOnlyList<string> Categories)> Reports { get; } = [];
+
+    public Task<LcuResult> ReportAsync(
+        long gameId, string puuid, long summonerId, IReadOnlyList<string> categories, string comment,
+        CancellationToken ct = default)
+    {
+        Reports.Add((gameId, puuid, categories));
+        return Task.FromResult(LcuResult.Success());
+    }
+
     public Task<LcuResult> PlayAgainAsync(CancellationToken ct = default)
     {
         PlayAgainCalls++;
