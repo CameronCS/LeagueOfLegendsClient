@@ -47,7 +47,7 @@ public sealed class ExternalProfileLinks(LcuClient client, ISocialApi social, Br
             ? $"https://op.gg/lol/summoners/{opgg}/{slug}"
             : $"https://blitz.gg/lol/profile/{blitz}/{slug}";
 
-        Dispatcher.UIThread.Post(() => browser.Open(url));
+        Dispatcher.UIThread.Post(() => browser.OpenInTab(url));
     }
 
     private async Task<string> GetRegionAsync()

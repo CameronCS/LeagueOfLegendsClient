@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LeagueCompanion.App.Services;
 
 namespace LeagueCompanion.App.ViewModels;
 
@@ -53,6 +54,27 @@ public sealed partial class BrowserViewModel : ViewModelBase
     [ObservableProperty]
     public partial string AddressInput { get; set; } = "";
 
+    /// <summary>This match's players, so you can jump to another one's profile without leaving the browser.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPlayers))]
+    public partial IReadOnlyList<TeamSlotRow> Players { get; set; } = [];
+
+    public bool HasPlayers => Players.Count > 0;
+
+    /// <summary>Which site the player buttons open: OP.GG, or Blitz when on.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SiteLabel))]
+    public partial bool UseBlitz { get; set; }
+
+    public string SiteLabel => UseBlitz ? "Blitz" : "OP.GG";
+
+    /// <summary>Set by whoever knows how to turn a player into a profile address (it needs the client's region).</summary>
+    public Func<TeamSlotRow, ProfileSite, Task>? PlayerOpener { get; set; }
+
+    [RelayCommand]
+    private Task OpenPlayerAsync(TeamSlotRow? row) =>
+        row is null || PlayerOpener is null ? Task.CompletedTask : PlayerOpener(row, UseBlitz ? ProfileSite.Blitz : ProfileSite.OpGg);
+
     /// <summary>Raised to send a tab to an address (the view owns the actual web page).</summary>
     public event Action<BrowserTab, string>? NavigateRequested;
 
@@ -74,6 +96,16 @@ public sealed partial class BrowserViewModel : ViewModelBase
     {
         if (ActiveTab is { } tab)
             Navigate(tab, url);
+        else
+            AddTab(url);
+        IsOpen = true;
+    }
+
+    /// <summary>Opens <paramref name="url"/> in its own tab (or switches to the tab that already has it).</summary>
+    public void OpenInTab(string url)
+    {
+        if (Tabs.FirstOrDefault(t => t.Address == url) is { } existing)
+            ActiveTab = existing;
         else
             AddTab(url);
         IsOpen = true;

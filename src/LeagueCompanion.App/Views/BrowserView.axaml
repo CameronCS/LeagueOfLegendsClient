@@ -82,6 +82,36 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
+        <!-- This match's players: one click opens their profile in a new tab -->
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,10" IsVisible="{Binding HasPlayers}">
+            <ToggleButton Content="{Binding SiteLabel}" IsChecked="{Binding UseBlitz}" Classes="chip" VerticalAlignment="Center"
+                          ToolTip.Tip="Which site the player buttons open" />
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Players}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="6" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TeamSlotRow">
+                            <Button Classes="ghost" Padding="8,3" MinHeight="0"
+                                    ToolTip.Tip="{Binding ChampionName}"
+                                    Command="{Binding $parent[UserControl].((vm:BrowserViewModel)DataContext).OpenPlayerCommand}"
+                                    CommandParameter="{Binding}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Border Width="22" Height="22" CornerRadius="5" ClipToBounds="True" Background="#0AFFFFFF">
+                                        <Image Source="{Binding Champion.Icon, FallbackValue={x:Null}}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
         <!-- Every open tab's page sits here; only the active one is visible -->
         <Grid x:Name="Slot" Background="{DynamicResource SurfaceDeepBrush}" ClipToBounds="True" />
     </DockPanel>

@@ -22,12 +22,15 @@ public sealed partial class RosterViewModel : ViewModelBase
     private readonly SummonerService _summoner;
     private readonly SummonerNameResolver _names;
     private readonly ExternalProfileLinks _links;
+    private readonly BrowserViewModel _browser;
     private bool _loadedThisGame;
 
     public RosterViewModel(
         ChampSelectViewModel champSelect, GameflowService gameflow, IGameSessionApi session, SummonerService summoner,
-        SummonerNameResolver names, ExternalProfileLinks links)
+        SummonerNameResolver names, ExternalProfileLinks links, BrowserViewModel browser)
     {
+        _browser = browser;
+        _browser.PlayerOpener = (row, site) => links.OpenAsync(row.RiotId, site);
         _champSelect = champSelect;
         _gameflow = gameflow;
         _session = session;
@@ -56,6 +59,14 @@ public sealed partial class RosterViewModel : ViewModelBase
 
     [ObservableProperty]
     public partial string? ErrorMessage { get; set; }
+
+    partial void OnAlliesChanged(IReadOnlyList<TeamSlotRow> value) => SyncBrowserPlayers();
+
+    partial void OnEnemiesChanged(IReadOnlyList<TeamSlotRow> value) => SyncBrowserPlayers();
+
+    // The browser lists everyone whose profile can be opened, so you can hop between players from there.
+    private void SyncBrowserPlayers() =>
+        _browser.Players = Allies.Concat(Enemies).Where(r => r.CanOpenExternal).ToList();
 
     public bool HasRoster => Allies.Count > 0 || Enemies.Count > 0;
 
